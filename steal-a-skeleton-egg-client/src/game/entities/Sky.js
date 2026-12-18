@@ -52,8 +52,9 @@ const fragment = /* glsl */ `
     color = mix(color, mix(vec3(1.0, 0.62, 0.38), vec3(0.42, 0.30, 0.62), pow(up, 0.55)), uEvening * 0.85);
     vec3 nightSky = mix(vec3(0.03, 0.05, 0.14), vec3(0.0, 0.01, 0.035), pow(up, 0.5));
     vec2 sc = floor(vec2(atan(dir.z, dir.x) * 180.0, dir.y * 260.0));
-    float star = step(0.9975, hash(sc)) * smoothstep(0.05, 0.3, dir.y) * (0.6 + 0.4 * sin(uTime * 3.0 + hash(sc + 1.0) * 30.0));
-    nightSky += vec3(0.9, 0.95, 1.0) * star;
+    // twinkling: each star dims nearly out and shines again at its own pace; yellow and white ones
+    float star = step(0.9975, hash(sc)) * smoothstep(0.05, 0.3, dir.y) * (0.25 + 0.75 * pow(0.5 + 0.5 * sin(uTime * (1.5 + 2.5 * hash(sc + 3.0)) + hash(sc + 1.0) * 30.0), 2.0));
+    nightSky += mix(vec3(0.95, 0.97, 1.0), vec3(1.0, 0.86, 0.35), step(0.5, hash(sc + 7.0))) * star * 1.2;
     color = mix(color, nightSky, uNight);
     color = mix(color, mix(vec3(0.30, 0.33, 0.40), vec3(0.12, 0.13, 0.18), pow(up, 0.6)), uStorm);
     color = mix(color, mix(vec3(0.16, 0.08, 0.24), vec3(0.04, 0.02, 0.08), pow(up, 0.6)), uVoid);

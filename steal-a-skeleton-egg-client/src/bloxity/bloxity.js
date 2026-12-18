@@ -3,7 +3,7 @@
 
 import { boxityEnv } from './boxityEnv.js';
 
-const GAME_SLUG = import.meta.env.VITE_GAME_SLUG || 'steal-a-skeleton-egg';
+const GAME_SLUG = import.meta.env.VITE_GAME_SLUG || 'steal-a-skeleton-Egg';
 
 export const SETTING_DEFAULTS = {
   master_volume: '80',
@@ -62,6 +62,7 @@ const state = {
   proportions: {},
   settings: { ...SETTING_DEFAULTS },
   embedded: false,
+  adBreak: false, // an ad is on screen right now (listeners added later still learn it)
 };
 
 const listeners = { user: new Set(), avatar: new Set(), settings: new Set(), event: new Set(), chat: new Set(), adBreak: new Set() };
@@ -128,8 +129,8 @@ export const bloxity = {
     try { S.game.registerFeature?.('walks'); } catch {}
     // ad breaks can start any time: pause the game and mute it until they end
     try {
-      S.ads?.onBreakStart?.(() => emit('adBreak', true));
-      S.ads?.onBreakEnd?.(() => emit('adBreak', false));
+      S.ads?.onBreakStart?.(() => { state.adBreak = true; emit('adBreak', true); });
+      S.ads?.onBreakEnd?.(() => { state.adBreak = false; emit('adBreak', false); });
       S.ads?.declareScreens?.(AD_SCREENS);
     } catch (err) { console.warn('[bloxity] ads setup:', err?.message || err); }
     try { S.leaderboard?.define?.(LEADERBOARDS); } catch (err) { console.warn('[bloxity] leaderboards:', err?.message || err); }
@@ -144,7 +145,8 @@ export const bloxity = {
   onSettings(fn) { listeners.settings.add(fn); fn(state.settings); return () => listeners.settings.delete(fn); },
   onPlayerEvent(fn) { listeners.event.add(fn); return () => listeners.event.delete(fn); },
   onChat(fn) { listeners.chat.add(fn); return () => listeners.chat.delete(fn); },
-  onAdBreak(fn) { listeners.adBreak.add(fn); return () => listeners.adBreak.delete(fn); },
+  onAdBreak(fn) { listeners.adBreak.add(fn); if (state.adBreak) fn(true); return () => listeners.adBreak.delete(fn); },
+  inAdBreak() { return state.adBreak; },
 
   // Reports the screen now open, for Boxity's screen ads: 'panel' or 'gameplay'.
   adScreen(type) {

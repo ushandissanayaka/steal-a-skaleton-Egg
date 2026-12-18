@@ -16,6 +16,12 @@ import { WORLD } from '../../shared/gameData.js';
 // camera (ahead), where it is seen.
 const TWINKLE = { y0: 30, y1: (WORLD.trackWallHeight || 72) + 22, box: 320, ahead: 130 };
 const KINDS = {
+  // Christmas, all the time, day and night: snowflakes falling slowly (not too many), and yellow and
+  // white stars high over the track, each one fading on and off
+  xmas: [
+    { colors: ['#ffffff', '#f2f8ff'], size: 3.4, fall: 5.5, sway: 2.2, count: 130, tex: 'flake' },
+    { colors: ['#ffe14a', '#ffffff', '#ffd23a', '#fff6c8'], size: 5.5, sway: 0.3, count: 70, tex: 'star', twinkle: true },
+  ],
   snow: [
     { colors: ['#ffffff', '#eef6ff'], size: 6, sway: 0.6, count: 340, tex: 'flake', twinkle: true },    // the big ❄ snowflakes
     { colors: ['#ffffff', '#e8f4ff'], size: 2.4, sway: 0.4, count: 800, twinkle: true },               // the small soft flakes
@@ -27,7 +33,7 @@ const KINDS = {
   petals: [{ colors: ['#ffb0d8', '#ff8ac8', '#ffe0f0'], size: 1.3, fall: 6, sway: 4, count: 600 }],
   embers: [{ colors: ['#ff8a1a', '#ffd23a', '#ff3a1a'], size: 0.9, fall: -6, sway: 2, count: 600, glow: true }],
 };
-export const DEFAULT_WEATHER = 'none'; // clear skies: no snow (an event can still bring weather)
+export const DEFAULT_WEATHER = 'xmas'; // Christmas: gentle snow and twinkling stars (an event can bring other weather for a while)
 const BOX = 120, HIGH = 70;
 const _fwd = new THREE.Vector3();
 // how many of the flakes each graphics tier draws (Lite, Low, Medium, High, Ultra)
@@ -59,6 +65,21 @@ function texture(kind) {
     g.fillStyle = 'rgba(255,255,255,0.9)';                         // the shine on its top and side
     g.beginPath(); g.ellipse(cx - 6, cy - R * 0.55, 9, 4, -0.5, 0, Math.PI * 2); g.fill();
     g.fillRect(cx - R * 0.7, cy - h + 8, 4, 14);
+  } else if (kind === 'star') {
+    // a five-pointed star in a soft glow (white: the colour comes from each star's own), with a thin
+    // golden edge so it still reads against a bright day sky
+    const glow = g.createRadialGradient(32, 32, 0, 32, 32, 31);
+    glow.addColorStop(0, 'rgba(255,255,255,0.6)'); glow.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = glow; g.fillRect(0, 0, 64, 64);
+    g.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? 9 : 22;
+      const x = 32 + Math.cos(a) * r, y = 33 + Math.sin(a) * r;
+      if (i) g.lineTo(x, y); else g.moveTo(x, y);
+    }
+    g.closePath();
+    g.lineJoin = 'round'; g.lineWidth = 3.5; g.strokeStyle = 'rgba(214,150,30,0.95)'; g.stroke();
+    g.fillStyle = '#ffffff'; g.fill();
   } else if (kind === 'streak') {
     const grd = g.createLinearGradient(32, 0, 32, 64);
     grd.addColorStop(0, 'rgba(255,255,255,0)'); grd.addColorStop(1, 'rgba(255,255,255,0.9)');
@@ -147,6 +168,12 @@ export class Weather {
         size: k.size, map: texture(k.tex), vertexColors: true, transparent: true, depthWrite: false, fog: false,
         ...(k.glow ? { blending: THREE.AdditiveBlending, toneMapped: false } : {}),
       });
+      // a flake that drifts right past the camera must not blow up over the screen: cap a point's
+      // size to a small share of the screen's height (scale = half of it, in pixels)
+      mat.onBeforeCompile = (sh) => {
+        sh.vertexShader = sh.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\n#ifdef USE_SIZEATTENUATION\n  gl_PointSize = min(gl_PointSize, scale * 0.09);\n#endif');
+      };
+      mat.customProgramCacheKey = () => 'wx-capped';
       const points = new THREE.Points(geo, mat);
       points.frustumCulled = false;
       points.renderOrder = 2;

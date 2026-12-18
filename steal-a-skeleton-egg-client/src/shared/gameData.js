@@ -8,7 +8,7 @@
 
 export const GAME_NAME = 'Steal a Skeleton Egg';
 // The game's id on Bloxity (its hosting app, its slug and its leaderboards all use it).
-export const GAME_ID = 'steal-a-skeleton-egg';
+export const GAME_ID = 'steal-a-skeleton-Egg';
 export const ROOM_NAME = 'starting_place';
 
 // 12 zones from Grass to Crystal, each longer than the last (world units along the track).

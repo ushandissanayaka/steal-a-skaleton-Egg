@@ -9,12 +9,13 @@ import { MAX_CLIENTS } from '../shared/gameData.js';
 import { RoomState, PlayerState } from './schema.js';
 import { verifyPlayer } from '../auth/legionAuth.js';
 import { knobValues, liveEvents, onKnobsChange } from '../game/events.js';
-import { loadForPlayer, saveProfile, cleanSave } from '../game/profiles.js';
+import { loadForPlayer, saveProfile, cleanSave, flushProfiles } from '../game/profiles.js';
 import { reportScores } from '../game/leaderboardReporter.js';
 import { recordScore, boards } from '../game/leaderboard.js';
 import { newlyUnlocked } from '../shared/achievements.js';
 import { awardBadges, playerJoined } from '../game/badges.js';
 import { recordStats } from '../game/statReporter.js';
+import { giftsFor, giftRound } from '../shared/gifts.js';
 
 // a Boxity emote's catalogue id
 const EMOTE_ID = /^[a-zA-Z0-9_-]{1,40}$/;
@@ -46,6 +47,35 @@ export class StartingPlaceRoom extends Room {
     this.setState(new RoomState());
     this.setPatchRate(66);
     this.who = new Map(); // sessionId -> { key, account }
+
+    // The gift boxes on the track (shared/gifts.js): each one goes to whoever reaches it first. The
+    // box must be in the drop lying on the track now (a round either side, for a clock a little off)
+    // and the player must be standing by it.
+    this.giftTaken = new Map(); // round -> Set of box numbers
+    this.onMessage('giftTake', (client, m) => {
+      const round = Math.floor(Number(m?.round)), i = Math.floor(Number(m?.i));
+      const no = () => client.send('giftNo', { round: Number.isFinite(round) ? round : 0, i: Number.isFinite(i) ? i : -1 });
+      if (!Number.isFinite(round) || !Number.isFinite(i) || Math.abs(round - giftRound(Date.now() / 1000)) > 1) return no();
+      const g = giftsFor(round)[i], p = this.state.players.get(client.sessionId);
+      if (!g || !p || Math.hypot(p.x - g.x, p.z - g.z) > 30) return no();
+      let taken = this.giftTaken.get(round);
+      if (!taken) {
+        this.giftTaken.set(round, (taken = new Set()));
+        for (const k of [...this.giftTaken.keys()]) if (k < round - 2) this.giftTaken.delete(k);
+      }
+      if (taken.has(i)) return no();
+      taken.add(i);
+      client.send('giftOk', { round, i });
+      this.broadcast('giftGone', { round, i }, { except: client });
+    });
+
+    // back in a held seat (a dropped connection, or a reloaded page): who and where you are, again
+    this.onMessage('again', (client) => {
+      const w = this.who.get(client.sessionId);
+      if (!w || Date.now() - (w.againAt || 0) < 3000) return;
+      w.againAt = Date.now();
+      this.welcomeAgain(client).catch((e) => console.warn('[room] welcome again failed:', e?.message || e));
+    });
 
     this.onMessage('move', (client, m) => {
       const p = this.state.players.get(client.sessionId);
@@ -201,6 +231,14 @@ export class StartingPlaceRoom extends Room {
   }
 
   async onJoin(client, options, who) {
+    // the same player still holding a seat here that they never got back into (their page reloaded and
+    // came in fresh): that old seat goes, and its frame is theirs again, so nobody is shown twice
+    for (const [sid, w] of [...this.who]) {
+      if (w.key !== who.key || sid === client.sessionId || this.clients.some((c) => c.sessionId === sid)) continue;
+      const old = this.state.players.get(sid);
+      if (old) (this.plotOf ??= new Map()).set(who.key, { plot: old.plot, at: Date.now() });
+      this.dropSession(sid);
+    }
     this.who.set(client.sessionId, who);
     // their frame from before (back in the same room), else the first free one
     const taken = new Set([...this.state.players.values()].map((p) => p.plot));
@@ -232,6 +270,7 @@ export class StartingPlaceRoom extends Room {
     if (!this.state.players.has(client.sessionId)) return; // they left while it loaded
     who.ach = { ...(profile?.ach || {}) };
     client.send('welcome', { plot, profile, account: who.account, name: p.name });
+    this.sendGifts(client);
     playerJoined(who.key, who.ach); // Boxity badges: counted, and any it is missing awarded
     client.send('knobs', { knobs: knobValues(), events: liveEvents() });
     if (profile) recordScore(who.key, p.name, profile);
@@ -251,18 +290,42 @@ export class StartingPlaceRoom extends Room {
     if (!consented) {
       try {
         await this.allowReconnection(client, RECONNECT_SECONDS);
-        client.send('knobs', { knobs: knobValues(), events: liveEvents() });
+        // (the client asks for its welcome again with 'again' once its handlers are set up: anything
+        // sent from here could arrive before that and be dropped)
         return; // back in the same seat, same frame, same everything
       } catch { /* they did not come back in time */ }
     }
     const p = this.state.players.get(client.sessionId), who = this.who.get(client.sessionId);
     if (p && who) (this.plotOf ??= new Map()).set(who.key, { plot: p.plot, at: Date.now() });
-    this.state.players.delete(client.sessionId);
-    this.who.delete(client.sessionId);
-    this.zapAt.delete(client.sessionId);
-    this.lastBonk?.delete(client.sessionId);
-    this.trapAt?.delete(client.sessionId);
-    this.adminAt?.delete(client.sessionId);
-    this.emoteAt.delete(client.sessionId);
+    this.dropSession(client.sessionId);
+    flushProfiles().catch((e) => console.error('[profiles] save failed:', e)); // in the database now, for whichever pod they join next
+  }
+
+  // the gift boxes already taken (joining, or back in the seat)
+  sendGifts(client) {
+    for (const [round, s] of this.giftTaken || []) if (s.size) client.send('giftTaken', { round, list: [...s] });
+  }
+
+  dropSession(sid) {
+    this.state.players.delete(sid);
+    this.who.delete(sid);
+    this.zapAt.delete(sid);
+    this.lastBonk?.delete(sid);
+    this.trapAt?.delete(sid);
+    this.adminAt?.delete(sid);
+    this.emoteAt.delete(sid);
+  }
+
+  async welcomeAgain(client) {
+    const p = this.state.players.get(client.sessionId), who = this.who.get(client.sessionId);
+    if (!p || !who) return;
+    let profile = null;
+    try { profile = await loadForPlayer(who); } catch (err) { console.warn('[room] could not load a save:', err?.message || err); }
+    if (profile) profile = { ...profile, ach: { ...(who.ach || {}) } };
+    if (!this.state.players.has(client.sessionId)) return;
+    client.send('knobs', { knobs: knobValues(), events: liveEvents() });
+    client.send('welcome', { plot: p.plot, profile, account: who.account, name: p.name, again: true });
+    this.sendGifts(client);
+    this.sendBoards(client);
   }
 }

@@ -3,7 +3,8 @@ import App from './App.jsx';
 import { bloxity } from './bloxity/bloxity.js';
 import './index.css';
 import './ui/layout.css'; // where every HUD group sits on every screen
-import './ui/responsive.css'; // last: phones either way up, small windows, and the windows' sizes
+import './ui/responsive.css'; // phones either way up, small windows, and the windows' sizes
+import './ui/round3d.css'; // last: rounded corners and the 3D look on every popup and button
 import { startResponsive } from './ui/responsive.js';
 import { startSound } from './game/systems/Sound.js';
 import { uiStore } from './ui/store.js';

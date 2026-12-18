@@ -23,6 +23,7 @@ import { QualityManager } from './systems/QualityManager.js';
 import { sound } from './systems/Sound.js';
 import { removeBootScreen } from '../ui/boot.js';
 import { Weather } from './systems/Weather.js';
+import { GiftDrop } from './entities/GiftDrop.js';
 import { loadEmotes } from '../bloxity/emotes.js';
 
 const SUN_OFFSET = new THREE.Vector3(60, 110, 40);
@@ -88,6 +89,7 @@ export class Game {
     this.quality.track(scene);
     // clear skies, no snow (an event can change the weather for a while)
     this.weather = new Weather(scene, this.quality);
+    this.gifts = new GiftDrop(this); // gift boxes that fall on the track at each change of day and night
     this.weather.set('none');
 
     this.step('Loading your avatar', 0.7);
@@ -171,6 +173,7 @@ export class Game {
     });
 
     window.addEventListener('resize', this.onResize);
+    this.quality.prewarm(); // every shader ready (with and without shadows) before play: no freeze later
     this.step('Ready', 1);
     removeBootScreen();
     bloxity.loadingEnd();
@@ -413,6 +416,7 @@ export class Game {
     this.sky.update(dt, this.camera.position);
     this.dayNight ??= new DayNight(this);
     this.dayNight.update(dt);
+    this.gifts.update(dt, this.dayNight.now);
     this.stageSky(dt);
     this.weather?.update(dt, this.camera, this.dayNight.now?.night || 0);
 

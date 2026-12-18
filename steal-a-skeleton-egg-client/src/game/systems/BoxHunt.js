@@ -51,6 +51,8 @@ export const FRAME_SLOTS = 2; // pets each frame level adds
 // Titans: giant ones, standing taller than the stage walls. In your frame they stand
 // TITAN_PEN times a normal pet's size.
 export const TITAN_PEN = 4.5;
+// an egg's size: the titan egg's, or the size it had on the track (kept with what it hatches)
+export const eggK = (item, titanK = 1.2) => (item.titan ? titanK : item.reward?.skel?.g || 1);
 const penScale = (item) => (item.titan ? TITAN_PEN : Math.min(item.scale, 1.8));
 // how tall a pet's model is at scale 1 (for sizing titans and placing labels over heads)
 const petHeight = (mesh) => new THREE.Box3().setFromObject(mesh).max.y || 5;
@@ -322,12 +324,12 @@ export class BoxHunt {
       uid: uidSeq++, pet, scale: 1, titan: !!e.titan, money: e.money * RARITY_MULT[pet.rarity], weight: e.weight,
       box: { style: sp.boxes.style, id: e.kind.id, name: e.kind.name, color: e.kind.color },
       // (a stage's first three kinds of egg hatch skeleton animals, its last two skeleton humans)
-      reward: skelize(rollReward(zone.id, Math.random, { titan: !!e.titan, luck: this.luckMult(), avoid: this.recentPhones || [] }), zone.id, e.kind.id), opened: false,
+      reward: skelize(rollReward(zone.id, Math.random, { titan: !!e.titan, luck: this.luckMult(), avoid: this.recentPhones || [] }), zone.id, e.kind.id, e.size, !!e.titan), opened: false,
     };
     // the last few phones rolled: the next eggs lean away from them, so you keep getting new ones
     this.recentPhones = [item.reward.key, ...(this.recentPhones || []).filter((k) => k !== item.reward.key)].slice(0, 3);
     const mesh = sp.boxes.mesh(e.kind);
-    mesh.scale.setScalar(0.5 * (e.titan ? 1.3 : 1));
+    mesh.scale.setScalar(0.5 * (e.titan ? 1.3 : e.size || 1));
     if (this.carry) { this.liftSecond({ e, sp, zone }, item, mesh); return; } // Double Carry: on top
     mesh.position.set(0, 6.1, 0);
     this.player.root.add(mesh);
@@ -718,7 +720,7 @@ export class BoxHunt {
     if (item.box) {
       const m = buildLootBox(item.box.style, { id: item.box.id, color: item.box.color });
       m.userData.back = BOX_H;
-      m.scale.setScalar(BOX_GROW * (item.titan ? 1.2 : 1));
+      m.scale.setScalar(BOX_GROW * eggK(item));
       m.rotation.y = Math.random() * Math.PI * 2;
       return m;
     }
@@ -799,7 +801,7 @@ export class BoxHunt {
       const k = Math.min(1, o.t / SHAKE);
       q.mesh.rotation.z = Math.sin(o.t * 40) * 0.08 * k;
       q.mesh.rotation.x = Math.cos(o.t * 33) * 0.06 * k;
-      q.mesh.scale.setScalar(BOX_GROW * (q.titan ? 1.2 : 1) * (1 + k * 0.12 + Math.sin(o.t * 25) * 0.03 * k));
+      q.mesh.scale.setScalar(BOX_GROW * eggK(q) * (1 + k * 0.12 + Math.sin(o.t * 25) * 0.03 * k));
       o.ring -= dt;
       if (o.ring <= 0) { o.ring = 0.18; this.magicRing(at, 4 + k * 8, k); }
       if (o.t >= SHAKE) {
@@ -1776,7 +1778,7 @@ export class BoxHunt {
         const left = pet.readyAt - Date.now();
         const k = Math.max(0, Math.min(1, 1 - left / (GROW_SECS * 1000)));
         const pulse = left > 0 ? 1 + Math.sin(performance.now() / 180) * 0.025 : 1;
-        pet.mesh.scale.setScalar(BOX_GROW * (pet.titan ? 1.2 : 1) * (0.3 + 0.7 * k * k * (3 - 2 * k)) * pulse);
+        pet.mesh.scale.setScalar(BOX_GROW * eggK(pet) * (0.3 + 0.7 * k * k * (3 - 2 * k)) * pulse);
         const secs = Math.max(0, Math.ceil(left / 1000));
         if (secs !== pet.shownSecs) {                       // the countdown on its label, once a second
           pet.shownSecs = secs;
@@ -1795,7 +1797,7 @@ export class BoxHunt {
       else if (pet.grow < 1) {                               // a box just put down grows big
         pet.grow = Math.min(1, pet.grow + dt / 0.9);
         const k = pet.grow, back = 1 + Math.sin(k * Math.PI) * 0.15;
-        pet.mesh.scale.setScalar(BOX_GROW * (pet.titan ? 1.2 : 1) * Math.max(0.05, (0.4 + 0.6 * k) * back));
+        pet.mesh.scale.setScalar(BOX_GROW * eggK(pet) * Math.max(0.05, (0.4 + 0.6 * k) * back));
       }
       pet.mesh.userData.update?.(dt);
       if (!pet.box || pet.opened) income += pet.money * cashMult; // a closed box earns nothing yet

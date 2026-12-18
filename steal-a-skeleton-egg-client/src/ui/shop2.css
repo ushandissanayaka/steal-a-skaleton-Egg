@@ -418,3 +418,16 @@
   .sl2-tabs { flex-direction: row; margin: 0; align-self: center; }
   .sl2-tabs button { width: calc(var(--u) * 13); height: calc(var(--u) * 11); }
 }
+
+/* ---- event popup on narrow screens ---- */
+@media (max-width: 560px) {
+  .ev-row { gap: calc(var(--u) * 0.9); padding: calc(var(--u) * 0.6) calc(var(--u) * 0.8); }
+  .ev-ico { width: calc(var(--u) * 5); height: calc(var(--u) * 5); }
+  .ev-mid > b { font-size: calc(var(--u) * 2.6); line-height: 1.1; }
+  .ev-cookies { font-size: calc(var(--u) * 2.6); }
+  .ev-cookies svg { width: calc(var(--u) * 3); height: calc(var(--u) * 3); }
+  .ev-claim { width: calc(var(--u) * 14); }
+  .ev-tabs { flex-wrap: wrap; }
+  .ev-tabs button { padding: calc(var(--u) * 0.6) calc(var(--u) * 1.4); font-size: calc(var(--u) * 2.6); }
+}
+.ev-wrap .gp.event { max-height: calc(var(--vh, 100vh) - 16px); }

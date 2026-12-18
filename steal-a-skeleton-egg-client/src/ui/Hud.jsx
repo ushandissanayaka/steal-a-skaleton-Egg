@@ -264,7 +264,7 @@ export default function Hud({ onSlowMode, onBuyUpgrade, onCloseUpgrade, onTakeHo
       {ui.dayClock?.stop && <div className="day-clock stop">{ui.dayClock.toNight ? '🌙 Night is coming!' : '☀️ Day is coming!'} Back to the Starting Place…</div>}
       {ui.dayClock?.secs != null && <div className={`day-clock ${ui.dayClock.toNight ? 'night' : 'day'}`}><span>{ui.dayClock.toNight ? '🌙' : '☀️'}</span><b>{ui.dayClock.secs}</b></div>}
       <HudRightV ui={ui} />
-      <TimersV ui={ui} />
+      <TimersV ui={ui} act={act} />
       {ui.panel === 'eggs' && <GrowingEggsV ui={ui} act={act} onClose={() => open({ panel: null })} />}
       {ui.panel === 'phones' && <ActiveV ui={ui} act={act} onClose={() => open({ panel: null })} />}
       {ui.popup === 'speedshop' && <SpeedShop ui={ui} act={act} onClose={() => open({ popup: null })} />}

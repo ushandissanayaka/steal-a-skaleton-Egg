@@ -17,6 +17,7 @@ export default function App() {
     instance.start().catch((err) => {
       console.error(err);
       bloxity.loadingEnd();
+      bloxity.adScreen?.('gameplay'); // leave the lobby ad screen: no ads on the error page either
       uiStore.set({ phase: 'failed', error: err?.message || String(err) });
     });
     return () => instance.dispose();

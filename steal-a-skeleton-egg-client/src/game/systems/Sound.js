@@ -1,8 +1,9 @@
 // All the game's sound, made in the browser with the Web Audio API (no sound files to download, so
 // it starts instantly on any connection):
 //   music   two Christmas tracks, both arranged from public-domain carols:
-//             "Merry Dash" (exploring): We Wish You a Merry Christmas (a quick waltz) and Joy to
-//             the World, at a lively 168 BPM, with sleigh bells, a glockenspiel melody, an
+//             "Merry Dash" (exploring): Jingle Bells (a fast march with a full beat), We Wish You
+//             a Merry Christmas (a quick waltz) and Joy to
+//             the World, at a lively 176 BPM, with sleigh bells, a glockenspiel melody, an
 //             oom-pah-pah bass, piano, a warm pad and soft drums
 //           "Sleigh Chase" (from the moment you steal an egg until the chase ends): God Rest Ye
 //             Merry Gentlemen in E minor at 184 BPM, with driving drums, a pulsing bass, string
@@ -11,10 +12,10 @@
 //             beat in A minor, four-on-the-floor kick, claps, open hats, a rolling 16th bass, chord
 //             stabs, a bright arpeggio and a hook, a riser and a snare roll into every drop
 //           setMusic('chase' | 'main') swaps between them with a quick crossfade; setRave(true)
-//           plays the DJ track instead of the merry one while the Crab Event lasts (the chase
-//           still wins while you are being chased)
+//           plays the DJ beat for the whole Crab Event: nothing else is heard then, not even the
+//           chase music (by the eggs, where the DJ screen is off, the beat only turns down)
 //   hit     a heavy thump (a box starting to open)
-//   click   every UI button: a water-drop "bloop"
+//   click   every UI button: a Christmas bell chime with a jingle
 //   coins   upgrades: a shower of coins being collected
 //   (roar / growl: the protector's old growl; no longer played, it shouts at you instead)
 // It follows Bloxity's master volume (the speaker button on the profile card) and music volume.
@@ -76,10 +77,25 @@ const JOY = {
     [[64, 4], [62, 8], [62, 4]],                                                  // -ture sing! (we)
   ],
 };
+// Jingle Bells (the chorus), in G, a fast sleigh-ride march with a full beat (drive).
+const JINGLE = {
+  name: 'jingle', steps: 16, drive: true,
+  chords: ['G', 'G', 'G', 'G', 'C', 'G', 'A7', 'D7', 'G', 'G', 'G', 'G', 'C', 'G', 'D7', 'G'],
+  mel: [
+    [[71, 4], [71, 4], [71, 8]], [[71, 4], [71, 4], [71, 8]],                    // jingle bells, jingle bells,
+    [[71, 4], [74, 4], [67, 6], [69, 2]], [[71, 16]],                              // jingle all the way!
+    [[72, 4], [72, 4], [72, 6], [72, 2]], [[72, 4], [71, 4], [71, 4], [71, 2], [71, 2]], // oh what fun it is to
+    [[71, 4], [69, 4], [69, 4], [71, 4]], [[69, 8], [74, 8]],                      // ride in a one-horse open sleigh, hey!
+    [[71, 4], [71, 4], [71, 8]], [[71, 4], [71, 4], [71, 8]],
+    [[71, 4], [74, 4], [67, 6], [69, 2]], [[71, 16]],
+    [[72, 4], [72, 4], [72, 6], [72, 2]], [[72, 4], [71, 4], [71, 4], [71, 2], [71, 2]],
+    [[74, 4], [74, 4], [72, 4], [69, 4]], [[67, 12], [62, 4]],                     // one-horse open sleigh! (we)
+  ],
+};
 const MAIN = {
-  bpm: 168,
-  intro: { name: 'intro', steps: 12, chords: ['G', 'D7'], mel: [[[null, 12]], [[null, 8], [62, 4]]] },
-  song: [WISH_VERSE, WISH_CHORUS, JOY, { ...WISH_VERSE, bright: true }, { ...WISH_CHORUS, bright: true }],
+  bpm: 176,
+  intro: { name: 'intro', steps: 16, chords: ['G', 'D7'], drive: true, mel: [[[null, 16]], [[null, 16]]] },
+  song: [JINGLE, WISH_VERSE, WISH_CHORUS, { ...JINGLE, bright: true }, { ...JOY, drive: true }, { ...WISH_VERSE, bright: true }, { ...WISH_CHORUS, bright: true }],
 };
 
 // ---- "Sleigh Chase" (a protector is after you)
@@ -149,11 +165,19 @@ class SoundSystem {
   }
 
   // Create the audio graph on the first touch / click / key (browsers block sound before that).
+  // A tap / click / key means the player is looking at the game (an ad covers it while it plays), so
+  // it always wakes the sound up: even after an ad break whose "end" never came.
   unlock() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    // iPhone / iPad: play through the silent switch, like a game should (Safari 16.4+)
+    try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch {}
+    if (this.ctx) {
+      if (this.ctx.state !== 'running' && !document.hidden) this.ctx.resume().catch(() => {});
+      return;
+    }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     const ctx = new AC();
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
     this.ctx = ctx;
     this.master = ctx.createGain();
     const comp = ctx.createDynamicsCompressor();               // keeps loud moments from clipping
@@ -161,6 +185,9 @@ class SoundSystem {
     this.master.connect(comp).connect(ctx.destination);
     this.musicBus = ctx.createGain();
     this.musicBus.connect(this.master);
+    this.duck = ctx.createGain();                              // turns the DJ beat down by the eggs
+    this.duck.gain.value = this.raveDown ? 0.35 : 1;
+    this.duck.connect(this.musicBus);
     this.sfxBus = ctx.createGain();
     this.sfxBus.connect(this.master);
     // a short noise buffer for drums, cracks and splashes
@@ -171,10 +198,11 @@ class SoundSystem {
     bloxity.onSettings?.(() => this.applyVolume());
     this.applyVolume();
     this.startMusic();
-    document.addEventListener('visibilitychange', () => {
-      if (!this.ctx) return;
-      if (document.hidden) this.ctx.suspend(); else this.ctx.resume();
-    });
+    // silent while the page is hidden and for the whole of an ad break (ads only play while loading)
+    const quiet = () => document.hidden || bloxity.inAdBreak?.();
+    const apply = () => { if (!this.ctx) return; if (quiet()) this.ctx.suspend(); else this.ctx.resume(); };
+    document.addEventListener('visibilitychange', apply);
+    bloxity.onAdBreak?.(apply);
   }
 
   applyVolume() {
@@ -206,7 +234,7 @@ class SoundSystem {
     this.trackOut = ctx.createGain();
     this.trackOut.gain.setValueAtTime(0.0001, at);
     this.trackOut.gain.linearRampToValueAtTime(1, at + 0.25);
-    this.trackOut.connect(this.musicBus);
+    this.trackOut.connect(name === 'rave' ? this.duck : this.musicBus);
     this.track = name;
     this.bars = barsOf(tr);
     this.step = 60 / tr.bpm / 4;
@@ -226,13 +254,21 @@ class SoundSystem {
   // the Crab Event's DJ track: on while it lasts, in place of the merry music
   setRave(on) {
     this.raveOn = !!on;
+    if (!on) this.duckRave(false);
     this.playWanted();
   }
 
+  // the DJ beat turned down (by the eggs, where the DJ screen is off) or back up
+  duckRave(down) {
+    this.raveDown = !!down;
+    if (!this.ctx || !this.duck) return;
+    this.duck.gain.setTargetAtTime(down ? 0.35 : 1, this.ctx.currentTime, 0.25);
+  }
+
   // the track to play now: the chase first, then the DJ track in the Crab Event, then the merry one
+  // (while the DJ plays, only the DJ beat is heard: no merry music, no chase music)
   wanted() {
-    const w = this.wantTrack || 'main';
-    return w === 'main' && this.raveOn ? 'rave' : w;
+    return this.raveOn ? 'rave' : (this.wantTrack || 'main');
   }
 
   playWanted() {
@@ -306,7 +342,11 @@ class SoundSystem {
           if (s === 8 && i % 2) this.tone(M, 'triangle', hz(ch.b + 7), t, STEP * 2.4, 0.14);  // a walk to the fifth
         }
       } else {
-        if (s === 0 || s === 8) this.kick(t, 0.45);
+        if (sec.drive) {                                                      // a fast, bouncy beat
+          if (s % 4 === 0) this.kick(t, 0.5);
+          if (s % 4 === 2) this.hat(t, 0.06, 0.07);
+          if (s === 4 || s === 12) this.clap(t);
+        } else if (s === 0 || s === 8) this.kick(t, 0.45);
         if (s === 4 || s === 12) { this.brush(t); for (const c of ch.n) this.tone(M, 'triangle', hz(c + 12), t, STEP * 1.4, 0.04, { cutoff: 3000 }); }
         const walk = { 0: 0, 6: 7, 8: 7, 12: 12, 14: 7 };
         if (walk[s] !== undefined) { this.tone(M, 'triangle', hz(ch.b + walk[s]), t, STEP * 2.6, 0.2); this.tone(M, 'sine', hz(ch.b + walk[s] - 12), t, STEP * 2.2, 0.15); }
@@ -393,12 +433,12 @@ class SoundSystem {
   }
 
   // a glockenspiel / church-bell strike: a pure tone with its bright, slightly out-of-tune overtones
-  bell(f, t, dur, vol) {
+  bell(f, t, dur, vol, bus = this.out()) {
     const ctx = this.ctx, g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(vol, t + 0.004);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    g.connect(this.out());
+    g.connect(bus);
     for (const [m, v] of [[1, 1], [2.76, 0.32], [5.4, 0.12]]) {
       const o = ctx.createOscillator(), og = ctx.createGain();
       o.type = 'sine'; o.frequency.value = f * m; og.gain.value = v;
@@ -511,31 +551,25 @@ class SoundSystem {
     [84, 88, 91, 96].forEach((n, i) => this.tone(this.sfxBus, 'triangle', hz(n), t + 0.08 + i * 0.05, 0.25, 0.12));
   }
 
-  // a button: a water drop falling into water ("bloop"), a little different every time
+  // a button: a Christmas bell: a bright chime (each press a note of a happy pentatonic run, so a
+  // few quick presses play a little tune) with a jingle-bell shake on top
   click() {
     if (!this.ctx) return;
-    const t = this.now(), ctx = this.ctx;
-    const base = 520 + Math.random() * 140;
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = 'sine';
-    o.frequency.setValueAtTime(base, t);
-    o.frequency.exponentialRampToValueAtTime(base * 2.6, t + 0.07);   // the rising "bloop" of a drop
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.5, t + 0.006);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.13);
-    o.connect(g).connect(this.sfxBus);
-    o.start(t); o.stop(t + 0.15);
-    this.noiseHit(this.sfxBus, t, 0.03, 0.08, { type: 'bandpass', freq: 2400, q: 2 }); // the "plip" as it hits the water
-    // a tiny splash ring after it
-    const o2 = ctx.createOscillator(), g2 = ctx.createGain();
-    o2.type = 'sine';
-    o2.frequency.setValueAtTime(base * 1.9, t + 0.05);
-    o2.frequency.exponentialRampToValueAtTime(base * 3.2, t + 0.11);
-    g2.gain.setValueAtTime(0.0001, t + 0.05);
-    g2.gain.exponentialRampToValueAtTime(0.14, t + 0.06);
-    g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
-    o2.connect(g2).connect(this.sfxBus);
-    o2.start(t + 0.05); o2.stop(t + 0.18);
+    const t = this.now();
+    if (t - (this.lastClick || 0) < 0.045) return;          // one ring for one press (no doubling)
+    const gap = t - (this.lastClick || 0);
+    this.lastClick = t;
+    const RUN = [79, 81, 83, 86, 88, 91];                    // G A B D E G
+    this.clickNo = gap > 1.2 ? 0 : ((this.clickNo || 0) + 1) % RUN.length;
+    const n = RUN[this.clickNo];
+    this.bell(hz(n), t, 0.9, 0.16, this.sfxBus);            // the chime
+    this.bell(hz(n + 12), t + 0.004, 0.45, 0.05, this.sfxBus); // its sparkle an octave up
+    // the jingle: two quick shakes of little sleigh bells
+    for (const [d, v] of [[0, 1], [0.05, 0.6]]) {
+      this.noiseHit(this.sfxBus, t + d, 0.09, 0.07 * v, { type: 'highpass', freq: 7000 });
+      this.noiseHit(this.sfxBus, t + d + 0.012, 0.07, 0.05 * v, { type: 'bandpass', freq: 9500, q: 3 });
+      this.tone(this.sfxBus, 'sine', 5200 + Math.random() * 1800, t + d + 0.006, 0.08, 0.018 * v);
+    }
   }
 
   // an upgrade: a cascade of coins being collected: each one a metal "clink" (a coin's bright,
@@ -683,10 +717,13 @@ SoundSystem.prototype.growl = function (on, near = 0) {
 
 export const sound = new SoundSystem();
 
-// Start on the first touch / click / key, and give every button its water-drop click.
+// Start on the first touch / click / key, and give every button its bell.
 export function startSound() {
   const unlock = () => sound.unlock();
-  for (const ev of ['pointerdown', 'keydown', 'touchstart']) window.addEventListener(ev, unlock, { capture: true, passive: true });
+  // (phones only allow sound from the END of a touch: touchend / pointerup / click, so listen to all)
+  for (const ev of ['pointerdown', 'pointerup', 'mousedown', 'touchstart', 'touchend', 'click', 'keydown']) {
+    window.addEventListener(ev, unlock, { capture: true, passive: true });
+  }
   window.addEventListener('click', (e) => {
     const b = e.target.closest?.('button');
     if (b && !b.disabled) sound.click();

@@ -139,7 +139,7 @@ export function HudRightV({ ui }) {
 }
 
 // the timers at the bottom right: the next free gift, the server event, night or day
-export function TimersV({ ui }) {
+export function TimersV({ ui, act }) {
   const next = nextGift(ui.gifts);
   const ev = ui.adminEv && ADMIN_EVENT_BY_ID[ui.adminEv.id];
   const crab = ui.crab;
@@ -154,6 +154,12 @@ export function TimersV({ ui }) {
       {crab && (
         <div className={`vh-timer crab${crab.active ? ' on' : ''}`}>
           <Vox k="crab" /><span><b>{crab.active ? 'Crab Event!' : 'Crab Event in'}</b><em>{crab.active ? `${crab.left}s left` : (crab.left >= 60 ? `${Math.floor(crab.left / 60)}m ${crab.left % 60}s` : `${crab.left}s`)}</em></span>
+          {/* the DJ off / on switch: no flashing colours and no DJ beat for players who do not like it */}
+          <button type="button" className={`vh-dj-btn${ui.djOff ? ' off' : ''}`} aria-pressed={!ui.djOff}
+            title={ui.djOff ? 'Turn the Crab Event DJ back on' : 'Turn the Crab Event DJ off (no flashing colours, no DJ beat)'}
+            onClick={(e) => { e.stopPropagation(); act?.('toggleDj'); }}>
+            <i aria-hidden="true">🎧</i><b>DJ</b><small>{ui.djOff ? 'OFF' : 'ON'}</small>
+          </button>
         </div>
       )}
       {ev && ev.id !== 'crab'
