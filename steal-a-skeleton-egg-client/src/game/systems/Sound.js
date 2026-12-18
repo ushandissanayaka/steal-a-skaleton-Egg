@@ -715,6 +715,53 @@ SoundSystem.prototype.growl = function (on, near = 0) {
   }
 };
 
+// Under a protector's spoken line: the rough, deep growl in its throat. A low buzzing "voice box"
+// (detuned saws round 60-90 Hz with a fast rough wobble) and a breathy rasp, pulsing to the rhythm of
+// speech (about 4-5 syllables a second) and kept under 1 kHz so the words stay clear over it.
+// dur: how long the line lasts (s). loud: a shout (louder, rougher). robot: the robot's buzz instead.
+SoundSystem.prototype.voiceGrit = function (dur = 1.2, { loud = false, robot = false } = {}) {
+  if (!this.ctx) return;
+  const ctx = this.ctx, t = ctx.currentTime + 0.02, end = t + dur;
+  const out = ctx.createGain();
+  const peak = (loud ? 0.5 : 0.36) * (robot ? 0.7 : 1);
+  out.gain.setValueAtTime(0.0001, t);
+  out.gain.exponentialRampToValueAtTime(peak, t + 0.06);
+  out.gain.setValueAtTime(peak, end - 0.12);
+  out.gain.exponentialRampToValueAtTime(0.0001, end + 0.15);
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = robot ? 1400 : loud ? 1000 : 800; lp.Q.value = 0.9;
+  // the syllables: the growl swells and dips like speech does
+  const syl = ctx.createGain(); syl.gain.value = 0.6;
+  const am = ctx.createOscillator(), amg = ctx.createGain();
+  am.type = robot ? 'square' : 'sine'; am.frequency.value = 4.2 + Math.random() * 1.2; amg.gain.value = 0.4;
+  am.connect(amg).connect(syl.gain);
+  syl.connect(out); out.connect(lp).connect(this.sfxBus);
+  // the rough wobble in the throat
+  const wob = ctx.createOscillator(), wg = ctx.createGain();
+  wob.frequency.value = robot ? 60 : 28 + Math.random() * 8; wg.gain.value = robot ? 6 : 9;
+  wob.connect(wg);
+  const base = robot ? 110 : 62 + Math.random() * 10;
+  const nodes = [am, wob];
+  for (const [m, v] of [[1, 0.26], [1.02, 0.2], [0.5, 0.22], [1.5, 0.08]]) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = robot ? 'square' : 'sawtooth';
+    o.frequency.setValueAtTime(base * m * (loud ? 1.15 : 1), t);
+    o.frequency.linearRampToValueAtTime(base * m * 0.88, end);           // it falls away at the end
+    wg.connect(o.frequency);
+    g.gain.value = v;
+    o.connect(g).connect(syl);
+    nodes.push(o);
+  }
+  if (!robot) {
+    // the breathy rasp
+    const src = ctx.createBufferSource(); src.buffer = this.noise; src.loop = true;
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 420; bp.Q.value = 0.8;
+    const ng = ctx.createGain(); ng.gain.value = loud ? 0.5 : 0.35;
+    src.connect(bp).connect(ng).connect(syl);
+    nodes.push(src);
+  }
+  for (const n of nodes) { n.start(t); n.stop(end + 0.25); }
+};
+
 export const sound = new SoundSystem();
 
 // Start on the first touch / click / key, and give every button its bell.
