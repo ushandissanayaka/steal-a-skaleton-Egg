@@ -1,38 +1,63 @@
-/* "Play on Phone" (PhonePlay.jsx): the button at the bottom and the big phone over the screen */
+/* "Play on Phone" (PhonePlay.jsx): on the treadmill a big glowing button in the middle of the screen
+   (a little below the player); it opens the phone, as big as the screen allows, Exit under it */
 .phone-btn {
-  position: fixed; left: 50%; bottom: 128px; transform: translateX(-50%);
-  display: flex; align-items: center; gap: 10px;
-  padding: 10px 22px 10px 12px; border-radius: 16px;
-  font: 800 20px Fredoka, sans-serif; color: #fff;
-  background: linear-gradient(#8a4aff, #5a1ad8); border: 3px solid #1a0a3a;
-  box-shadow: 0 4px 0 #1a0a3a, 0 0 18px rgba(160, 90, 255, 0.6);
+  position: fixed; left: 50%; top: 64%; transform: translate(-50%, -50%);
+  display: flex; align-items: center; gap: 14px; white-space: nowrap;
+  padding: 14px 34px 14px 14px; border-radius: 24px;
+  font: 800 clamp(22px, 2.2vw + 10px, 34px) Fredoka, 'Fredoka One', sans-serif; color: #fff;
+  background: linear-gradient(#a46aff, #7a2aff 55%, #5a1ad8); border: 4px solid #1a0a3a;
+  box-shadow: 0 5px 0 #1a0a3a, 0 9px 0 #12062a, 0 14px 22px rgba(0, 0, 0, 0.45), inset 0 4px 0 rgba(255, 255, 255, 0.4), inset 0 -6px 0 rgba(0, 0, 0, 0.22), 0 0 26px rgba(160, 90, 255, 0.75);
   text-shadow: 0 2px 0 rgba(0, 0, 0, 0.5);
-  cursor: pointer; pointer-events: auto; z-index: 40;
+  cursor: pointer; pointer-events: auto; z-index: 40; touch-action: manipulation;
+  animation: phone-btn-in 0.35s cubic-bezier(0.25, 1.5, 0.5, 1), phone-btn-glow 1.6s ease-in-out 0.35s infinite;
 }
-.phone-btn:active { transform: translateX(-50%) translateY(3px); box-shadow: 0 1px 0 #1a0a3a; }
-.phone-btn.exit { background: linear-gradient(#ff5a7a, #c81a4a); }
+@keyframes phone-btn-in { from { opacity: 0; transform: translate(-50%, -50%) scale(0.6); } }
+@keyframes phone-btn-glow { 50% { transform: translate(-50%, -50%) scale(1.06); filter: brightness(1.12); } }
+.phone-btn:active { animation: none; transform: translate(-50%, -50%) translateY(4px); box-shadow: 0 1px 0 #1a0a3a, 0 4px 8px rgba(0, 0, 0, 0.4), inset 0 3px 0 rgba(255, 255, 255, 0.3); }
 .phone-btn-icon {
-  display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px;
-  background: #2a0a5a; font-size: 24px;
+  display: grid; place-items: center; width: 1.7em; height: 1.7em; border-radius: 14px;
+  background: #2a0a5a; font-size: 1em; box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.2);
 }
+/* the Exit button under the phone (not floating, smaller, red) */
+.phone-btn.exit {
+  position: static; transform: none; animation: none; flex: none;
+  font-size: clamp(17px, 1.2vw + 10px, 24px); padding: 8px 22px 8px 8px; border-radius: 18px;
+  background: linear-gradient(#ff7a94, #e83a5a 55%, #c81a4a); border-color: #3a0614;
+  box-shadow: 0 4px 0 #3a0614, 0 8px 14px rgba(0, 0, 0, 0.4), inset 0 3px 0 rgba(255, 255, 255, 0.4);
+}
+.phone-btn.exit .phone-btn-icon { background: #5a0a20; }
+.phone-btn.exit:active { transform: translateY(3px); }
+
+/* the phone over the screen: as tall as it can be (leaving room for Exit), never wider than the screen */
 .phone-wrap {
-  position: fixed; inset: 0; display: grid; place-items: center;
-  pointer-events: none; z-index: 39;
+  position: fixed; inset: 0; z-index: 39; pointer-events: none; box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  padding: calc(var(--top, 10px)) 10px calc(var(--edge-b, 0px) + 10px);
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.55));
+  animation: phone-dim 0.25s ease-out;
 }
+@keyframes phone-dim { from { opacity: 0; } }
+.phone-wrap > * { pointer-events: auto; }
 .phone-body {
-  position: relative; pointer-events: auto;
-  height: min(76vh, 640px); aspect-ratio: 300 / 600;
-  padding: 3.2% 3.2% 5%; border-radius: 34px;
-  background: #121018; border: 3px solid #3a3446;
-  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6), inset 0 0 0 2px #26222e;
+  position: relative; pointer-events: auto; flex: none; box-sizing: border-box;
+  height: min(calc(var(--vh, 100vh) - var(--top, 10px) - var(--edge-b, 0px) - 84px), calc((var(--vw, 100vw) - 20px) * 2), 980px);
+  aspect-ratio: 300 / 600;
+  padding: 3.2% 3.2% 5%; border-radius: clamp(24px, 5.5%, 46px);
+  background: linear-gradient(#1c1824, #0e0c14); border: 3px solid #3a3446;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6), inset 0 0 0 2px #26222e, inset 0 3px 0 rgba(255, 255, 255, 0.12);
   animation: phone-in 0.25s ease-out;
+}
+/* a screen wider than it is tall (a computer, a phone held sideways): Exit beside the phone, the phone the full height */
+@media (orientation: landscape) {
+  .phone-wrap { flex-direction: row; gap: 14px; padding: 6px 10px; }
+  .phone-body { height: min(calc(var(--vh, 100vh) - 16px), 980px); }
 }
 @keyframes phone-in { from { transform: translateY(40px) scale(0.9); opacity: 0; } }
 .phone-notch {
   position: absolute; left: 50%; top: 1.4%; transform: translateX(-50%);
   width: 30%; height: 1.6%; border-radius: 10px; background: #000; z-index: 2;
 }
-.phone-screen { position: relative; width: 100%; height: 100%; border-radius: 22px; overflow: hidden; background: #000; }
+.phone-screen { position: relative; width: 100%; height: 100%; border-radius: clamp(16px, 7%, 34px); overflow: hidden; background: #000; }
 .phone-game { position: relative; width: 100%; height: 100%; }
 .phone-game canvas { width: 100%; height: 100%; display: block; touch-action: none; }
 .phone-icon {
@@ -40,8 +65,8 @@
 }
 .phone-icon:hover { background: rgba(255, 255, 255, 0.12); }
 .phone-back {
-  position: absolute; left: 8px; top: 8px; padding: 4px 10px; border-radius: 10px;
-  font: 800 14px Fredoka, sans-serif; color: #fff; background: rgba(0, 0, 0, 0.45);
+  position: absolute; left: 3%; top: 3%; padding: 0.35em 0.8em; border-radius: 12px;
+  font: 800 clamp(13px, 1vw + 9px, 20px) Fredoka, sans-serif; color: #fff; background: rgba(0, 0, 0, 0.45);
   border: 2px solid rgba(255, 255, 255, 0.4); cursor: pointer;
 }
 .phone-pop {
@@ -51,3 +76,5 @@
   animation: phone-pop 0.9s ease-out forwards; pointer-events: none;
 }
 @keyframes phone-pop { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-60px); opacity: 0; } }
+/* the touch controls step aside while the phone is open (PhonePlay.jsx) */
+html.phone-open :is(.mobile-controls, .joystick) { visibility: hidden; pointer-events: none; }

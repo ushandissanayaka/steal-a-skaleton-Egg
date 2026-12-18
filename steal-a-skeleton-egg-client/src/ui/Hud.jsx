@@ -252,7 +252,7 @@ export default function Hud({ onSlowMode, onBuyUpgrade, onCloseUpgrade, onTakeHo
         )}
         <div className="hotbar">
           {(ui.econ?.gear || []).filter((id) => GEAR_BY_ID[id]?.tool).map((id) => (
-            <button type="button" key={id} className={`slot tool ${ui.econ?.tool === id ? 'selected' : ''}`} title={`${GEAR_BY_ID[id].title}: tap to hold, then click or press F`} onClick={() => act('equipTool', id)}>
+            <button type="button" key={id} className={`slot tool ${ui.econ?.tool === id ? 'selected' : ''} ${id === 'bat' && ui.batReach ? 'reach' : ''}`} title={`${GEAR_BY_ID[id].title}: tap to hold, then click or press F`} onClick={() => act('equipTool', id)}>
               {id === 'bat' && ui.econ?.xmas?.bat ? <Vox k={`bat_${ui.econ.xmas.bat}`} className="slot-vox" /> : <Look3D look={{ gear: id }} />}
               {ui.treadCool?.[id] > 0.6 && <small className="cool">{Math.ceil(ui.treadCool[id])}s</small>}
             </button>

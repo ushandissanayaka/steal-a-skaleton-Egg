@@ -10,7 +10,7 @@ import { CRATE_PC } from '../game/systems/shopData.js';
 import { buildGear } from '../game/entities/GearModels.js';
 import { buildTreadmill } from '../game/entities/Treadmill.js';
 import { ALL_SHOP_PHONES, ZONE_PHONE_BY_KEY, makePhone } from '../game/entities/PhoneCatalog.js';
-import { buildPhone } from '../game/entities/Phones.js';
+import { skeletonOf, skelCode } from '../game/entities/Skeletons.js';
 
 const O = '#16131f';
 
@@ -24,13 +24,13 @@ function lookKey(look) {
   if (look.phone) return `phone:${look.phone}`;
   if (look.pc) return `crate:${look.pc}`;
   if (look.limited) return `limited:${look.limited.id}`;
-  if (look.reward) { const r = look.reward; return `reward:${r.kind}:${r.variant || ''}:${r.color}:${r.body || ''}:${r.rgb ? 1 : 0}`; }
+  if (look.reward) { const r = skeletonOf(look.reward); return `skel:${skelCode(r.skel)}:${r.rarity || ''}`; }
   return `box:${look.style}:${look.id}`;
 }
 function lookMake(look) {
   if (look.gear) return () => buildGear(look.gear);
   if (look.tread != null) return () => buildTreadmill(look.tread);
-  if (look.phone) return () => buildPhone({ ...makePhone(ZONE_PHONE_BY_KEY[look.phone] || ALL_SHOP_PHONES[look.phone], { rand: () => 0.5 }), height: 10 });
+  if (look.phone) return () => buildReward({ ...makePhone(ZONE_PHONE_BY_KEY[look.phone] || ALL_SHOP_PHONES[look.phone], { rand: () => 0.5 }), height: 10 });
   if (look.pc) return () => buildReward(crateReward(CRATE_PC[look.pc]));
   if (look.limited) return () => buildReward(limitedReward(look.limited));
   if (look.reward) return () => buildReward({ ...look.reward, height: 10 });
