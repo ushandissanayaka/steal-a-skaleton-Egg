@@ -29,23 +29,31 @@ const LOOK = {
   9: { bone: '#9a7ae6', bone2: '#7a58cc', eye: '#ff3af0' }, 10: { bone: '#3a3036', bone2: '#241c22', eye: '#ffb21a' },
   11: { bone: '#fbfaf4', bone2: '#e6e2d6', eye: '#5ad8ff' }, 12: { bone: '#fff2f8', bone2: '#ffd0e6', eye: '#ff3a8a' },
 };
-// the three animals each stage's animal eggs hatch into
+// the three animals each stage's animal eggs hatch into (every stage: 3 animals + 2 humans): skeleton
+// chickens, dogs, cats, bears, T-rexes and fire-breathing dragons, the big ones further along the track
 const ZONE_ANIMALS = {
-  1: ['dog', 'cat', 'raptor'], 2: ['wolf', 'cat', 'bull'], 3: ['cat', 'horse', 'raptor'], 4: ['dog', 'bull', 'raptor'],
-  5: ['wolf', 'horse', 'cat'], 6: ['bull', 'raptor', 'wolf'], 7: ['dog', 'horse', 'cat'], 8: ['raptor', 'bull', 'horse'],
-  9: ['wolf', 'cat', 'raptor'], 10: ['bull', 'wolf', 'dog'], 11: ['horse', 'cat', 'raptor'], 12: ['dog', 'cat', 'horse'],
+  1: ['chicken', 'dog', 'cat'], 2: ['chicken', 'bear', 'dog'], 3: ['cat', 'trex', 'chicken'], 4: ['dog', 'bear', 'trex'],
+  5: ['bear', 'cat', 'dragon'], 6: ['dragon', 'trex', 'dog'], 7: ['chicken', 'bear', 'dragon'], 8: ['trex', 'dragon', 'bear'],
+  9: ['cat', 'dragon', 'trex'], 10: ['dragon', 'bear', 'trex'], 11: ['chicken', 'dragon', 'cat'], 12: ['dragon', 'trex', 'bear'],
 };
-const ANIMAL_NAME = { dog: 'Bone Hound', cat: 'Bone Cat', wolf: 'Bone Wolf', bull: 'Bone Bull', raptor: 'Bone Raptor', horse: 'Bone Horse' };
+const ANIMAL_NAME = {
+  chicken: 'Bone Chicken', dog: 'Bone Hound', cat: 'Bone Cat', bear: 'Bone Bear', trex: 'Bone T-Rex', dragon: 'Bone Dragon',
+  wolf: 'Bone Wolf', bull: 'Bone Bull', raptor: 'Bone Raptor', horse: 'Bone Horse',
+};
+// the old kinds (saved before these) hatch as the new ones now
+const SP_NOW = { wolf: 'dog', bull: 'bear', horse: 'dragon', raptor: 'trex' };
 const HUMAN_TITLE = {
   Common: 'Bone Walker', Uncommon: 'Bone Climber', Rare: 'Bone Warrior', Epic: 'Bone Knight', Legendary: 'Bone King',
   Mythic: 'Bone Lord', Secret: 'Phantom Bones', Eternal: 'Eternal Bones', Divine: 'Divine Bones',
 };
 
-// How tall they stand. A human: a little taller than a player (they climb the frame's tower), the same
-// whatever the egg. An animal: its kind's own size times its egg's size, so a large egg hatches a large
-// animal and the titan egg (2.2 times the others) a huge one.
+// How tall they stand. A human: clearly bigger than a player (1.3 to 1.65 times), but still able to
+// climb the frame's tower. An animal: BIG, its kind's own size times its egg's size, so a large egg
+// hatches a larger animal; the dragons and T-rexes from large eggs stand as tall as the walls (72),
+// never taller.
 export const PLAYER_H = 5.0; // (measured: the player's avatar)
-const ANIMAL_H = { dog: 4.6, cat: 3.8, wolf: 5.2, bull: 6.4, horse: 8.2, raptor: 6.6 };
+const ANIMAL_H = { chicken: 9, cat: 8, dog: 11, bear: 17, trex: 36, dragon: 42, wolf: 11, bull: 17, horse: 42, raptor: 36 };
+const ANIMAL_MAX = 72; // the walls' height
 const RARITY_ORDER = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Mythic', 'Secret', 'Eternal', 'Divine'];
 
 // a small seeded random: the same skeleton from the same seed (on every screen, after every reload)
@@ -56,19 +64,39 @@ function seeded(seed) {
 
 function skelHeight(human, sp, eggSize, titan, rarity, v) {
   const R = seeded(v * 7 + 3);
-  if (human) return +(PLAYER_H * (1.12 + R() * 0.2) * (titan ? 1.2 : 1)).toFixed(2);
+  if (human) return +(PLAYER_H * (1.3 + R() * 0.35) * (titan ? 1.25 : 1)).toFixed(2);
   const rare = Math.max(0, RARITY_ORDER.indexOf(rarity));
-  return +((ANIMAL_H[sp] || 5) * eggSize * (0.9 + R() * 0.2) * (1 + rare * 0.03)).toFixed(2);
+  return +Math.min(ANIMAL_MAX, (ANIMAL_H[SP_NOW[sp] || sp] || 11) * eggSize * (0.88 + R() * 0.3) * (1 + rare * 0.03)).toFixed(2);
 }
 
 // What an egg kind of a stage hatches: { human, sp (its species) }, or null for an egg that is not a
 // stage's (the Shop's eggs and the old ones hatch hackers as before).
-export function skelKind(zoneId, boxId) {
+// Every hatch a different one: an animal egg picks from ALL the animals (its stage's three a little
+// more likely), never one of the last few that hatched; a human egg picks the look of any stage's egg
+// protector (its own stage's a little more likely), never one of the last few. A human's look is kept
+// in its sp as 'h<zone>' (the stage whose protector it looks like).
+export const ALL_ANIMALS = ['chicken', 'dog', 'cat', 'bear', 'trex', 'dragon'];
+const recent = { a: [], h: [] };
+function pickFresh(list, own, seen, keep, rnd = Math.random) {
+  let pool = list.filter((x) => !seen.includes(x));
+  if (!pool.length) pool = list.slice();
+  const w = pool.map((x) => (own.includes(x) ? 2 : 1));
+  let r = rnd() * w.reduce((a, b) => a + b, 0), pick = pool[pool.length - 1];
+  for (let i = 0; i < pool.length; i++) { r -= w[i]; if (r < 0) { pick = pool[i]; break; } }
+  seen.unshift(pick);
+  seen.length = Math.min(seen.length, keep);
+  return pick;
+}
+const HUMAN_STYLES = Array.from({ length: LAST_ZONE }, (_, i) => `h${i + 1}`);
+export const humanStyle = (s) => (s && s.t === 'h' && /^h\d+$/.test(s.sp || '') ? Math.max(1, Math.min(LAST_ZONE, +s.sp.slice(1))) : s?.z || 1);
+export function skelKind(zoneId, boxId, pick = true) {
   const list = ZONE_BOXES[zoneId] || [];
   const i = list.findIndex((k) => k.id === boxId);
   if (i < 0) return null;
   const human = i >= HUMAN_FROM;
-  return { human, sp: human ? 'human' : (ZONE_ANIMALS[zoneId] || ZONE_ANIMALS[1])[i % 3] };
+  if (!pick) return { human, sp: human ? 'human' : '' };            // (only which: for its label)
+  if (human) return { human, sp: pickFresh(HUMAN_STYLES, [`h${zoneId}`], recent.h, 6) };
+  return { human, sp: pickFresh(ALL_ANIMALS, ZONE_ANIMALS[zoneId] || ZONE_ANIMALS[1], recent.a, 4) };
 }
 
 // A rolled reward (its rarity and $/s stay) made to hatch into the egg's skeleton, named for it.
@@ -79,10 +107,42 @@ export function skelize(r, zoneId, boxId, eggSize = 1, titan = false) {
   if (!r || !k) return r;
   const v = 1 + Math.floor(Math.random() * 999998), g = +Math.max(0.6, Math.min(2.4, eggSize || 1)).toFixed(2);
   const height = skelHeight(k.human, k.sp, g, titan, r.rarity, v);
-  const word = (ZONES[zoneId - 1]?.name || 'Bone').split(' ')[0];
+  const word = (ZONES[(k.human ? +k.sp.slice(1) : zoneId) - 1]?.name || 'Bone').split(' ')[0];
   const name = k.human ? `${word} ${HUMAN_TITLE[r.rarity] || 'Bone Walker'}` : `${word} ${ANIMAL_NAME[k.sp]}`;
   return { ...r, height, skel: { t: k.human ? 'h' : 'a', z: zoneId, sp: k.sp, v, g }, name, model: name, brand: k.human ? 'Skeleton Human' : 'Skeleton Animal' };
 }
+// Anything that came out of an egg some other way (the Shop's eggs, the free gifts, the spin, packs,
+// the limited ones, and everything saved before the eggs hatched skeletons, which were "phones") is a
+// skeleton too now: worked out from the item itself, so the same item is the same skeleton on every
+// screen. A skeleton of an old kind (wolf, bull, horse, raptor) becomes the new one, and every
+// skeleton gets its size from today's sizes. Its rarity and $/s stay. Call on anything shown or saved.
+const NAMED = { demon: { z: 10 }, angel: { z: 11 } };   // the limited Demon and Admin skeletons
+function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+const zoneOfRarity = (rarity) => Math.max(1, Math.min(LAST_ZONE, 1 + Math.round(Math.max(0, RARITY_ORDER.indexOf(rarity)) * (LAST_ZONE - 1) / (RARITY_ORDER.length - 1))));
+export function skeletonOf(r) {
+  if (!r || typeof r !== 'object') return r;
+  const word = (z) => (ZONES[z - 1]?.name || 'Bone').split(' ')[0];
+  if (r.skel) {
+    const s = r.skel, sp = s.t === 'a' ? (SP_NOW[s.sp] || s.sp) : 'human';
+    if (s.t === 'a' && !ANIMAL_H[sp]) return r;
+    const v = s.v || (hashStr(`${r.name}|${s.z}|${s.sp}`) % 999998) + 1;
+    const height = skelHeight(s.t === 'h', sp, s.g || 1, false, r.rarity, v);
+    const renamed = sp !== s.sp && s.t === 'a';
+    if (!renamed && s.v && Math.abs((r.height || 0) - height) < 0.01) return r;
+    return { ...r, height, skel: { ...s, sp: s.t === 'h' ? s.sp : sp, v }, ...(renamed ? { name: `${word(s.z)} ${ANIMAL_NAME[sp]}`, model: `${word(s.z)} ${ANIMAL_NAME[sp]}` } : {}) };
+  }
+  const h = hashStr(JSON.stringify([r.key, r.model, r.name, r.variant, r.color, r.body, r.rarity]));
+  const named = NAMED[r.variant];
+  const z = named ? named.z : (r.zone && r.zone <= LAST_ZONE ? r.zone : zoneOfRarity(r.rarity));
+  const human = named ? true : h % 5 >= 3;                                // 2 humans to every 3 animals
+  const style = named ? z : 1 + ((h >>> 5) % LAST_ZONE);
+  const sp = human ? `h${style}` : ALL_ANIMALS[(h >>> 3) % ALL_ANIMALS.length];
+  const v = (h % 999998) + 1, g = named ? 1 : +(0.9 + ((h >>> 8) % 40) / 100).toFixed(2);
+  const height = skelHeight(human, sp, g, false, r.rarity, v);
+  const name = named ? r.name : human ? `${word(style)} ${HUMAN_TITLE[r.rarity] || 'Bone Walker'}` : `${word(z)} ${ANIMAL_NAME[sp]}`;
+  return { ...r, kind: 'phone', height, skel: { t: human ? 'h' : 'a', z, sp, v, g }, name, model: name, brand: human ? 'Skeleton Human' : 'Skeleton Animal' };
+}
+
 // (sent to the other players in a short form)
 export const skelCode = (s) => (s ? `${s.t}|${s.z}|${s.sp}|${s.v || 0}|${s.g || 1}` : '');
 export function skelParse(c) {
@@ -118,6 +178,10 @@ const QUAD = {
   wolf: { len: 5.4, legH: 3.5, ribW: 1.6, ribD: 1.7, neck: 1.8, up: 0.45, skull: [1.55, 1.3, 1.7], snout: [0.9, 0.75, 2.0], tail: 8, tailUp: -0.35 },
   bull: { len: 6.0, legH: 3.2, ribW: 2.4, ribD: 2.3, neck: 1.2, up: 0.15, skull: [2.0, 1.8, 1.9], snout: [1.5, 1.1, 1.5], tail: 6, tailUp: -0.9, horns: true },
   horse: { len: 6.2, legH: 4.6, ribW: 1.9, ribD: 2.2, neck: 3.4, up: 1.25, skull: [1.25, 1.3, 1.5], snout: [1.0, 0.95, 2.4], tail: 6, tailUp: -0.7 },
+  // a bear: a big heavy body on stout legs, a short thick neck, a round skull with ears, a stub of a tail
+  bear: { len: 5.4, legH: 2.9, ribW: 2.8, ribD: 2.6, neck: 1.0, up: 0.25, skull: [2.0, 1.8, 1.9], snout: [1.15, 0.95, 1.1], tail: 3, tailUp: -0.2, ears: true, bone: 1.6 },
+  // a dragon: a long body, a long neck held high, horns, a long spiked tail (wings and fire: dragon())
+  dragon: { len: 7.2, legH: 3.6, ribW: 2.4, ribD: 2.5, neck: 4.4, up: 1.1, skull: [1.6, 1.4, 2.0], snout: [1.1, 0.85, 2.3], tail: 16, tailUp: -0.08, horns: true, spike: 1.7, bone: 1.25 },
 };
 
 // A bony head on a joint: the skull, the snout, deep eye holes with glowing eyes, a nose hole, a row
@@ -171,9 +235,9 @@ function quadruped(k, p, L) {
   k.legs = [];
   for (const [front, side] of [[1, -1], [1, 1], [-1, -1], [-1, 1]]) {
     const j = joint(b, V(side * p.ribW * 0.42, p.legH, front * hz * 0.92));
-    const L1 = p.legH * 0.5, L2 = p.legH * 0.46;
-    part(j, 0.46, 0.46, 0.46, B2, V(0, 0, 0));
-    part(j, 0.26, L1, 0.26, B, V(0, -L1 / 2, 0));
+    const L1 = p.legH * 0.5, L2 = p.legH * 0.46, th = p.bone || 1;          // (bears and dragons: thicker bones)
+    part(j, 0.46 * th, 0.46 * th, 0.46 * th, B2, V(0, 0, 0));
+    part(j, 0.26 * th, L1, 0.26 * th, B, V(0, -L1 / 2, 0));
     part(j, 0.38, 0.34, 0.38, B2, V(0, -L1, 0));
     for (const t of [-1, 1]) part(j, 0.12, L2, 0.14, B, V(t * 0.07, -L1 - L2 / 2, 0));
     part(j, 0.5, 0.16, 0.62, B2, V(0, -p.legH + 0.08, 0.14));
@@ -190,6 +254,10 @@ function quadruped(k, p, L) {
   }
   k.head = joint(b, nb.clone().addScaledVector(dir, p.neck + p.skull[2] * 0.25));
   boneHead(k, k.head, p.skull, p.snout, L);
+  if (p.ears) for (const s of [-1, 1]) {                                              // round ears
+    part(k.head, 0.55, 0.55, 0.22, B, V(s * p.skull[0] * 0.38, p.skull[1] * 0.82, -p.skull[2] * 0.1));
+    part(k.head, 0.3, 0.3, 0.24, HOLE, V(s * p.skull[0] * 0.38, p.skull[1] * 0.82, -p.skull[2] * 0.1 + 0.02));
+  }
   if (p.horns) for (const s of [-1, 1]) {
     part(k.head, 1.3, 0.32, 0.32, B, V(s * (p.skull[0] / 2 + 0.55), p.skull[1] * 0.55, 0), V(0, 0, s * 0.35));
     part(k.head, 0.26, 0.9, 0.26, B2, V(s * (p.skull[0] / 2 + 1.15), p.skull[1] * 0.55 + 0.6, 0), V(0, 0, -s * 0.35));
@@ -204,14 +272,14 @@ function quadruped(k, p, L) {
 
 // A raptor's skeleton: two long legs with a sickle claw, the spine level from a long tail to the neck,
 // ribs hanging under it, two little arms and a big toothy head.
-function raptor(k, L) {
-  const b = k.body, B = L.bone, B2 = L.bone2, hipY = 4.2;
+function raptor(k, L, rex = false) {
+  const b = k.body, B = L.bone, B2 = L.bone2, hipY = 4.2, th = rex ? 1.6 : 1;
   k.legs = [-1, 1].map((s) => {
-    const j = joint(b, V(s * 0.8, hipY, 0));
-    part(j, 0.7, 0.7, 0.8, B2, V(0, 0, 0));
-    part(j, 0.42, 2.2, 0.48, B, V(0, -1.0, 0.45), V(-0.45, 0, 0));
-    part(j, 0.5, 0.45, 0.5, B2, V(0, -2.0, 0.85));
-    part(j, 0.3, 1.9, 0.34, B, V(0, -2.9, 0.4), V(0.5, 0, 0));
+    const j = joint(b, V(s * 0.8 * (rex ? 1.2 : 1), hipY, 0));
+    part(j, 0.7 * th, 0.7 * th, 0.8 * th, B2, V(0, 0, 0));
+    part(j, 0.42 * th, 2.2, 0.48 * th, B, V(0, -1.0, 0.45), V(-0.45, 0, 0));
+    part(j, 0.5 * th, 0.45, 0.5 * th, B2, V(0, -2.0, 0.85));
+    part(j, 0.3 * th, 1.9, 0.34 * th, B, V(0, -2.9, 0.4), V(0.5, 0, 0));
     part(j, 0.36, 0.36, 0.36, B2, V(0, -3.8, -0.02));
     for (const t of [-1, 0, 1]) part(j, 0.2, 0.18, 1.0, B, V(t * 0.25, -4.11, 0.4), V(0, t * 0.3, 0));
     part(j, 0.14, 0.5, 0.16, '#8a7a5a', V(0, -3.85, 0.6), V(-0.8, 0, 0));
@@ -229,21 +297,160 @@ function raptor(k, L) {
       part(b, 1.2, 0.13, 0.15, B2, V(0, y - d, z));
     }
   }
+  const arm = rex ? 0.5 : 1;                                                // (a T-rex's tiny arms)
   k.arms = [-1, 1].map((s) => {
     const j = joint(b, V(s * 0.55, hipY + 0.9, 2.7));
-    part(j, 0.22, 1.0, 0.22, B, V(0, -0.45, 0.15), V(0.5, 0, 0));
-    part(j, 0.2, 0.8, 0.2, B, V(0, -0.95, 0.6), V(-0.4, 0, 0));
-    for (const t of [-1, 1]) part(j, 0.08, 0.08, 0.4, '#8a7a5a', V(t * 0.08, -1.2, 0.95));
+    part(j, 0.22, 1.0 * arm, 0.22, B, V(0, -0.45 * arm, 0.15), V(0.5, 0, 0));
+    part(j, 0.2, 0.8 * arm, 0.2, B, V(0, -0.95 * arm, 0.6 * arm), V(-0.4, 0, 0));
+    for (const t of [-1, 1]) part(j, 0.08, 0.08, 0.4 * arm, '#8a7a5a', V(t * 0.08, -1.2 * arm, 0.95 * arm));
     return j;
   });
-  for (let i = 0; i < 3; i++) part(b, 0.42, 0.42, 0.42, i % 2 ? B : B2, V(0, hipY + 1.4 + i * 0.4, 3.3 + i * 0.25));
-  k.head = joint(b, V(0, hipY + 2.6, 4.0));
-  boneHead(k, k.head, [1.15, 1.05, 1.4], [0.8, 0.6, 1.5], L);
+  for (let i = 0; i < 3; i++) part(b, 0.42 * th, 0.42 * th, 0.42 * th, i % 2 ? B : B2, V(0, hipY + 1.4 + i * 0.4, 3.3 + i * 0.25));
+  k.head = joint(b, V(0, hipY + 2.6, 4.0 + (rex ? 0.4 : 0)));
+  if (rex) boneHead(k, k.head, [2.0, 1.9, 2.4], [1.5, 1.1, 2.6], L);          // its giant skull
+  else boneHead(k, k.head, [1.15, 1.05, 1.4], [0.8, 0.6, 1.5], L);
   k.tail = joint(b, V(0, hipY + 0.45, -0.75));
   for (let i = 0; i < 12; i++) {
     const w = 0.5 * (1 - i * 0.065);
     part(k.tail, w, w, 0.5, i % 2 ? B : B2, V(0, -i * 0.06, -i * 0.48));
   }
+}
+
+// A T-rex: the raptor's build made huge and heavy: thick legs, a giant skull full of teeth, tiny arms.
+function trex(k, L) {
+  raptor(k, L, true);
+}
+
+// A chicken's skeleton: two long legs bending backwards with big toes, a round rib cage with a keel,
+// folded wing bones, a curved neck, a little skull with a beak and a comb of bone spikes, and a fan of
+// tail bones sticking up.
+function chicken(k, L) {
+  const b = k.body, B = L.bone, B2 = L.bone2, hipY = 3.2;
+  k.legs = [-1, 1].map((s) => {
+    const j = joint(b, V(s * 0.6, hipY, 0));
+    part(j, 0.5, 0.5, 0.5, B2, V(0, 0, 0));
+    part(j, 0.3, 1.6, 0.34, B, V(0, -0.75, 0.3), V(-0.4, 0, 0));          // the thigh, forward
+    part(j, 0.36, 0.34, 0.36, B2, V(0, -1.5, 0.6));
+    part(j, 0.24, 1.6, 0.26, B, V(0, -2.3, 0.25), V(0.45, 0, 0));          // the shin, back
+    part(j, 0.3, 0.3, 0.3, B2, V(0, -3.05, -0.05));
+    for (const t of [-1, 0, 1]) part(j, 0.14, 0.14, 0.95, B, V(t * 0.3, -3.12, 0.35), V(0, t * 0.45, 0));
+    part(j, 0.12, 0.12, 0.5, B, V(0, -3.12, -0.35));                       // the back toe
+    j.userData.ph = s > 0 ? 0 : Math.PI;
+    return j;
+  });
+  // the body: a round cage of ribs over a keel, the spine on top
+  for (let i = 0; i <= 5; i++) part(b, 0.42, 0.4, 0.42, i % 2 ? B : B2, V(0, hipY + 0.9 + Math.sin(i / 5 * Math.PI) * 0.15, -0.9 + i * 0.4));
+  for (let i = 0; i < 5; i++) {
+    const z = -0.6 + i * 0.36, d = 1.2 + Math.sin((i + 0.5) / 5 * Math.PI) * 0.5;
+    for (const s of [-1, 1]) part(b, 0.12, d, 0.13, B, V(s * 0.75, hipY + 0.9 - d / 2, z));
+    part(b, 1.5, 0.12, 0.13, B2, V(0, hipY + 0.9 - d, z));
+  }
+  part(b, 0.16, 0.9, 1.6, B2, V(0, hipY - 0.55, 0.2));                     // the keel under the breast
+  part(b, 1.3, 0.5, 0.9, B2, V(0, hipY + 0.35, -0.6));                     // the pelvis
+  // the wings, folded along the sides (they flap now and then)
+  k.wings = [-1, 1].map((s) => {
+    const j = joint(b, V(s * 0.85, hipY + 0.85, 0.7));
+    j.userData.s = s * 0.5;
+    part(j, 0.18, 0.18, 1.2, B, V(0, -0.1, -0.5), V(0.3, 0, 0));
+    part(j, 0.16, 0.16, 1.1, B, V(0, -0.45, -1.2), V(-0.2, 0, 0));
+    for (let f = 0; f < 3; f++) part(j, 0.08, 0.08, 0.9 - f * 0.15, B2, V(0, -0.55 - f * 0.12, -1.7 - f * 0.1), V(-0.3 - f * 0.2, 0, 0));
+    return j;
+  });
+  // the neck, curving up and forward, and the head
+  const neck = [[0, 4.4, 1.0], [0, 4.9, 1.15], [0, 5.35, 1.2], [0, 5.75, 1.3]];
+  neck.forEach(([x, y, z], i) => part(b, 0.32, 0.36, 0.32, i % 2 ? B : B2, V(x, y, z)));
+  k.head = joint(b, V(0, 6.2, 1.45));
+  const h = k.head;
+  part(h, 0.9, 0.85, 1.0, B, V(0, 0.15, 0.1));                             // the skull
+  part(h, 0.4, 0.28, 0.7, '#e8c878', V(0, 0, 0.85));                       // the beak (bone-yellow)
+  part(h, 0.3, 0.2, 0.4, '#d0aa58', V(0, -0.2, 0.75));
+  for (let i = 0; i < 3; i++) part(h, 0.14, 0.45 - Math.abs(i - 1) * 0.12, 0.2, B2, V(0, 0.75 + (0.22 - Math.abs(i - 1) * 0.06), -0.15 + i * 0.28));  // the comb
+  k.eyes = [-1, 1].map((s) => {
+    part(h, 0.06, 0.34, 0.34, HOLE, V(s * 0.46, 0.25, 0.3));
+    return eye(h, 0.08, 0.14, 0.14, L.eye, V(s * 0.48, 0.25, 0.3));
+  });
+  k.jaw = joint(h, V(0, -0.15, 0.4));
+  part(k.jaw, 0.3, 0.12, 0.6, '#d0aa58', V(0, -0.08, 0.35));
+  // the tail: a fan of bones sticking up behind
+  k.tail = joint(b, V(0, hipY + 0.9, -1.2));
+  for (let f = 0; f < 5; f++) part(k.tail, 0.12, 1.6, 0.12, f % 2 ? B : B2, V((f - 2) * 0.22, 0.7, -0.3), V(-0.5, 0, (f - 2) * 0.22));
+}
+
+// A dragon: the dragon quadruped (horns, a long spiked neck and tail) with two great bat wings of bone
+// held up over its back, torn skin stretched between their fingers, spikes down its tail, and fire in
+// its mouth: every few seconds it opens its jaws wide and breathes a roaring jet of flame (breathFire).
+const fireMats = ['#ff2a0a', '#ff7a14', '#ffc21a', '#fff2a0'].map((c) => new THREE.MeshBasicMaterial({ color: c, toneMapped: false }));
+const skinMat = new THREE.MeshBasicMaterial({ color: '#4a2438', transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false });
+// a bone from a to b (a box stretched between the two points)
+const ZAX = new THREE.Vector3(0, 0, 1);
+function boneBetween(j, a, b, th, color) {
+  const d = b.clone().sub(a), m = part(j, th, th, d.length(), color, a.clone().add(b).multiplyScalar(0.5));
+  m.quaternion.setFromUnitVectors(ZAX, d.normalize());
+  return m;
+}
+function dragon(k, p, L) {
+  quadruped(k, p, L);
+  const b = k.body, B = L.bone, B2 = L.bone2, SY = p.legH + 0.45, hz = p.len / 2;
+  // the wings: spread out and up from the shoulders like a bat's: an upper arm, a forearm to the wrist,
+  // four long finger bones fanning down from the wrist, and torn dark skin stretched between them
+  k.wings = [-1, 1].map((s) => {
+    const j = joint(b, V(s * p.ribW * 0.45, SY + 0.5, hz * 0.5));
+    j.userData.s = s;
+    const P0 = V(0, 0, 0), A = V(s * 3.2, 3.4, -0.8), W = V(s * 7.0, 5.2, -2.0);
+    boneBetween(j, P0, A, 0.5, B);
+    boneBetween(j, A, W, 0.42, B2);
+    part(j, 0.7, 0.7, 0.7, B2, A); part(j, 0.6, 0.6, 0.6, B, W);
+    part(j, 0.16, 0.16, 1.2, B2, V(W.x, W.y + 0.6, W.z + 0.3), new THREE.Euler(-0.8, 0, 0));      // the thumb claw
+    const tips = [[0.45, 7.5], [-0.15, 8.2], [-0.75, 7.6], [-1.3, 6.4]].map(([ang, len], f) => {
+      const T = V(W.x + s * Math.cos(ang) * len, W.y + Math.sin(ang) * len, W.z - 1.2 - f * 1.4);
+      boneBetween(j, W, T, 0.26 - f * 0.03, f % 2 ? B : B2);
+      return T;
+    });
+    // the skin: wrist to each pair of finger tips, and the last finger back to the body
+    const pts = [];
+    for (let f = 0; f < 3; f++) pts.push(W, tips[f], tips[f + 1]);
+    pts.push(W, tips[3], V(s * 0.6, -0.4, -4.2), W, V(s * 0.6, -0.4, -4.2), P0);
+    const g = new THREE.BufferGeometry().setFromPoints(pts);
+    g.computeVertexNormals();
+    j.add(new THREE.Mesh(g, skinMat));
+    return j;
+  });
+  // spikes down the tail
+  k.tail?.children.forEach((c, i) => { if (i % 2 === 0) part(k.tail, 0.14, 0.5 - i * 0.012, 0.3, B2, V(0, c.position.y + 0.42, c.position.z)); });
+  // the fire, at the end of its snout: a jet of flame boxes, thin and white-hot at the mouth, wider,
+  // orange and red further out (hidden until it breathes)
+  const fire = new THREE.Group();
+  fire.position.set(0, -p.skull[1] * 0.05, p.skull[2] * 0.6 + p.snout[2] + 0.1);
+  for (let i = 0; i < 14; i++) {
+    const t = i / 13, w = 0.35 + t * 1.6;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, w, 0.9), fireMats[Math.min(3, Math.floor((1 - t) * 3.99))]);
+    m.position.set((Math.random() - 0.5) * t * 0.8, (Math.random() - 0.5) * t * 0.6 + t * 0.3, 0.4 + t * 7);
+    m.rotation.set(Math.random(), Math.random(), Math.random());
+    m.userData.base = m.position.clone();
+    fire.add(m);
+  }
+  fire.visible = false;
+  k.head.add(fire);
+  k.fire = fire;
+}
+
+// The dragon's fire: every ~7 seconds it rears its head, opens its jaws and breathes flame for a moment
+// (the jet grows out of its mouth, flickers and dies away). t: its own clock.
+function breathFire(k, t) {
+  if (!k.fire) return false;
+  const c = (t + (k.fire.userData.off ??= Math.random() * 7)) % 7, on = c < 1.8;
+  k.fire.visible = on;
+  if (!on) return false;
+  const grow = Math.min(1, c / 0.25) * (c > 1.5 ? (1.8 - c) / 0.3 : 1);
+  k.fire.scale.set(0.6 + grow * 0.5, 0.6 + grow * 0.5, Math.max(0.05, grow));
+  k.fire.children.forEach((m, i) => {
+    m.position.x = m.userData.base.x + Math.sin(t * 30 + i) * 0.25;
+    m.position.y = m.userData.base.y + Math.cos(t * 27 + i * 2) * 0.25;
+    m.rotation.z = t * (4 + i);
+  });
+  if (k.jaw) k.jaw.rotation.x = 0.55;
+  if (k.head) k.head.rotation.x = -0.25;
+  return true;
 }
 
 // ------------------------------------------------------------------ the model
@@ -255,22 +462,29 @@ export function buildSkeleton(r) {
   const s = r.skel || { t: 'a', z: 1, sp: 'dog' };
   // its own seed: the same egg's skeleton looks the same everywhere, two eggs' never quite alike
   const R = seeded(s.v || 1);
-  const L = s.v ? varyLook(LOOK[s.z] || LOOK[1], R) : (LOOK[s.z] || LOOK[1]);
+  const lz = s.t === 'h' ? humanStyle(s) : s.z;            // (a human: the stage whose protector it looks like)
+  const L = s.v ? varyLook(LOOK[lz] || LOOK[1], R, s.t !== 'h') : (LOOK[lz] || LOOK[1]);
   let k;
-  if (s.t === 'h') k = buildZoneSkeleton(s.z);
+  const sp = s.t === 'h' ? 'human' : (SP_NOW[s.sp] || s.sp);  // (the old kinds as the new ones)
+  if (s.t === 'h') k = buildZoneSkeleton(lz);
   else {
     k = { body: new THREE.Group() };
-    if (s.sp === 'raptor') raptor(k, L);
-    else quadruped(k, s.v ? varyBuild(QUAD[s.sp] || QUAD.dog, R) : (QUAD[s.sp] || QUAD.dog), L);
+    if (sp === 'trex') trex(k, L);
+    else if (sp === 'chicken') chicken(k, L);
+    else if (sp === 'dragon') dragon(k, s.v ? varyBuild(QUAD.dragon, R) : QUAD.dragon, L);
+    else quadruped(k, s.v ? varyBuild(QUAD[sp] || QUAD.dog, R) : (QUAD[sp] || QUAD.dog), L);
   }
   // a human's eyes: some glow another colour than their stage's
   if (s.v && s.t === 'h' && R() < 0.45) for (const e of k.eyes || []) if (e.isMesh) e.material = eyeMat(EYE_COLORS[Math.floor(R() * EYE_COLORS.length)]);
   // each one a touch warmer, cooler, lighter or darker than the next
-  const tint = new THREE.Color().setHSL(R(), s.v ? 0.25 + R() * 0.3 : 0, s.v ? 0.86 + R() * 0.12 : 1);
+  // (clearly its own colour: bone tinted gold, ice blue, rose, green, violet...)
+  const tint = s.t === 'h' ? new THREE.Color().setHSL(R(), s.v ? 0.4 + R() * 0.4 : 0, s.v ? 0.78 + R() * 0.17 : 1)
+    : new THREE.Color().setHSL(R(), s.v ? 0.15 + R() * 0.2 : 0, s.v ? 0.9 + R() * 0.1 : 1);   // (an animal: its bone colour already its own)
   bakeRig(k, tint);
   k.body.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; } });
-  // (saved before sizes came from the egg: as they were)
-  const H = s.v ? (r.height || 6) : (r.height || 15) * (s.t === 'h' ? 1 : 0.8);
+  // its size: today's sizes, from its kind, its egg and its own seed (so the ones saved before are
+  // the new sizes too)
+  const H = skelHeight(s.t === 'h', sp, s.g || 1, false, r.rarity, s.v || 1);
   const root = new THREE.Group(), pivot = new THREE.Group(), inner = new THREE.Group();
   inner.add(k.body);
   fitHeight(inner, H);
@@ -287,7 +501,7 @@ export function buildSkeleton(r) {
   Object.assign(root.userData, {
     height: H, back: H, skel: s, rig: k, pivot, inner,
     // (on its own, as in a picture, it just breathes; in a frame its SkelBrain moves it)
-    update: (dt) => { if (!root.userData.brain) idlePose(k, (t += dt), s.t === 'h'); },
+    update: (dt) => { if (!root.userData.brain) { idlePose(k, (t += dt), s.t === 'h'); breathFire(k, t); } },
   });
   return root;
 }
@@ -295,8 +509,13 @@ export function buildSkeleton(r) {
 // ---- variety
 const EYE_COLORS = ['#ff3a2a', '#9aff3a', '#3ac8ff', '#ffd21a', '#ff3af0', '#ffffff', '#ff8a1a'];
 const BONE_TONES = ['#fff8e6', '#ddd6c4', '#c8b89a', '#e8eef6', '#bfb3a3', '#f4e2c4'];
-function varyLook(L, R) {
-  const c = new THREE.Color(L.bone).lerp(new THREE.Color(BONE_TONES[Math.floor(R() * BONE_TONES.length)]), 0.15 + R() * 0.3);
+// an animal's bones: a colour of its own (white, gold, ice, mint, rose, violet, ash, obsidian, ruby,
+// emerald, ember, teal...), so no two out of the eggs look alike
+const ANIMAL_BONES = ['#fff8e6', '#f2c94a', '#9fd8ff', '#8ff0c0', '#ff9ec4', '#b99aff', '#9a9aa4', '#3a3440', '#e0485a', '#3ec46a', '#ff8a2a', '#2ab8b0', '#c8a070', '#ffffff'];
+function varyLook(L, R, animal = false) {
+  const c = animal
+    ? new THREE.Color(ANIMAL_BONES[Math.floor(R() * ANIMAL_BONES.length)]).lerp(new THREE.Color(L.bone), R() * 0.2)
+    : new THREE.Color(L.bone).lerp(new THREE.Color(BONE_TONES[Math.floor(R() * BONE_TONES.length)]), 0.15 + R() * 0.3);
   const c2 = c.clone().multiplyScalar(0.86);
   const eye = R() < 0.55 ? L.eye : EYE_COLORS[Math.floor(R() * EYE_COLORS.length)];
   return { bone: `#${c.getHexString()}`, bone2: `#${c2.getHexString()}`, eye };
@@ -373,8 +592,9 @@ function bakeRig(k, tint) {
 
 function idlePose(k, t, human) {
   if (k.jaw) k.jaw.rotation.x = 0.05 + Math.max(0, Math.sin(t * 2.3)) * 0.1;
-  if (k.head) k.head.rotation.y = Math.sin(t * 0.6) * 0.25;
+  if (k.head) { k.head.rotation.y = Math.sin(t * 0.6) * 0.25; k.head.rotation.x = 0; }
   if (!human && k.tail) k.tail.rotation.y = Math.sin(t * 3) * 0.3;
+  if (!human) k.wings?.forEach((w) => { w.rotation.z = (w.userData.s || 1) * Math.sin(t * 1.4) * 0.15; });
 }
 
 // ------------------------------------------------------------------ in a frame
@@ -457,7 +677,7 @@ export class SkelBrain {
     const p = this.pos;
     p.y = fl;
     const dx = this.target.x - p.x, dz = this.target.z - p.z, d = Math.hypot(dx, dz);
-    const sp = this.human ? 9 : 6.5;
+    const sp = this.human ? 9 : 5 + Math.min(10, this.H * 0.18);   // (the big ones stride further)
     if (d < 0.6) {
       const tw = this.goClimb && this.o.tower();
       if (tw) { this.state = 'climb'; this.y = fl; this.from = fl; return; }
@@ -720,6 +940,9 @@ export class SkelBrain {
       k.head.rotation.y = walk ? 0 : Math.sin(t * 0.45) * 0.45;
     }
     if (k.jaw) k.jaw.rotation.x = Math.max(0, Math.sin(t * 1.7)) * (walk ? 0.12 : 0.3);   // now and then a snap
+    // wings: a slow beat while it walks, folded and breathing while it stands
+    k.wings?.forEach((w) => { w.rotation.z = (w.userData.s || 1) * Math.sin(t * (walk ? 3 : 1.4)) * (walk ? 0.35 : 0.12); });
+    breathFire(k, t);                                                              // a dragon breathes fire
     this.inner.position.y = -this.H / 2 + (walk ? Math.abs(Math.sin(this.ph * 2.4)) * this.H * 0.015 : 0);
   }
 }

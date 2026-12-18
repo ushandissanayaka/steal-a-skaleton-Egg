@@ -23,6 +23,38 @@ const HOLD_MS = 60_000;            // how long a trap holds whoever steps in it
 const LIFE_MS = 5 * 60_000;        // a trap nobody stepped in goes back to your hotbar after this
 const TRIGGER = 2.4;               // how close to its middle you must step
 const TIPS_KEY = 'sase_battrap_tips_v1';
+
+// The bat shines when a player is in its reach: its own wood and metal glow gold, and a shell of light
+// pulses around it. makeBatGlow(mesh) gets it ready (on equipping); setBatGlow(glow, on, time) each frame.
+const GLOW_MAT = new THREE.MeshBasicMaterial({ color: '#ffe14a', transparent: true, opacity: 0.45, side: THREE.BackSide, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+export function makeBatGlow(root) {
+  const mats = [], shells = [];
+  const meshes = [];
+  root.traverse((o) => { if (o.isMesh) meshes.push(o); });
+  for (const o of meshes) {
+    o.material = Array.isArray(o.material) ? o.material.map((m) => m.clone()) : o.material.clone();
+    for (const m of [].concat(o.material)) if (m.emissive) mats.push({ m, e: m.emissive.clone(), i: m.emissiveIntensity ?? 1 });
+    o.geometry.computeBoundingBox();
+    const c = o.geometry.boundingBox.getCenter(new THREE.Vector3());
+    const s = new THREE.Mesh(o.geometry, GLOW_MAT);
+    s.position.copy(c).multiplyScalar(-0.22); s.scale.setScalar(1.22);   // (grown round its own middle)
+    s.visible = false; s.renderOrder = 5;
+    o.add(s); shells.push(s);
+  }
+  return { mats, shells, on: false };
+}
+const GOLD = new THREE.Color('#ffc21a');
+export function setBatGlow(g, on, time) {
+  if (!g) return;
+  const k = 0.65 + Math.sin(time * 9) * 0.35;
+  if (on || g.on) for (const x of g.mats) {
+    if (on) { x.m.emissive.copy(GOLD); x.m.emissiveIntensity = 0.5 + k * 0.9; }
+    else { x.m.emissive.copy(x.e); x.m.emissiveIntensity = x.i; }
+  }
+  for (const s of g.shells) { s.visible = on; if (on) s.scale.setScalar(1.18 + k * 0.12); }
+  GLOW_MAT.opacity = 0.3 + k * 0.3;
+  g.on = on;
+}
 const RED = { a: '#ff2a2a', b: '#ff9a3a', body: '#ff3a3a', emis: '#c81a1a', glow: '#ff5a4a', ripple: '#ffb03a' };
 
 function loadTips() { try { return JSON.parse(localStorage.getItem(TIPS_KEY) || '{}') || {}; } catch { return {}; } }
@@ -152,7 +184,7 @@ const methods = {
     this.freeTrap('bat');
     const c = this.carry;
     const home = this.inMyPen(p.x, p.z, 2);
-    if (c && !home && by) {
+    if (c && !home && byId) {
       const eggs = [c, ...(c.extra || [])];
       const items = eggs.map((x) => this.packItem(x.item));
       for (const x of eggs) x.mesh.parent?.remove(x.mesh);
@@ -255,6 +287,15 @@ const methods = {
     // the tip for the bat, the first times it is in your hand
     if (this.tool === 'bat' && !b.batTipped) { b.batTipped = true; this.btTip('bat', '🏏', 'Bat in your hand!', 'Get next to a player with an egg on their head, then click (or press F): the egg comes to you and they go flying!', 2); }
     if (this.tool !== 'bat') b.batTipped = false;
+    // the bat shines while a player is in its reach (a hit now lands); a click made while it was
+    // recharging swings the moment it is ready
+    const reach = this.tool === 'bat' && this.player.deadT <= 0 ? this.batTarget(14) : null;
+    setBatGlow(this.batGlow, !!reach, time);
+    if (reach && !b.reachWas) sound.click?.();                 // (a little chime: in reach!)
+    if (!!reach !== !!b.reachWas) this.push({ batReach: !!reach });   // (the hotbar's bat shines too)
+    b.reachWas = !!reach;
+    if (b.batQueued && this.tool === 'bat' && !((this.toolCool?.bat || 0) > 0)) { b.batQueued = false; this.useTool(); }
+    if (this.tool !== 'bat') b.batQueued = false;
 
     // your traps
     for (const t of [...b.mine]) {

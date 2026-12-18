@@ -38,7 +38,7 @@ export class BoxSpawner {
       const weight = (w0 + (w1 - w0) * wf) * (titan ? 6 : 1);
       const money = (kind.money || 10) * (0.85 + 0.3 * wf) * (titan ? 5 : 1);
       // over it, what hatches out of it: a skeleton animal or a skeleton human
-      const sk = skelKind(zone.id, kind.id);
+      const sk = skelKind(zone.id, kind.id, false);
       let tag = null;
       if (sk) {
         tag = makeBillboard([{ text: sk.human ? 'Skeleton Human' : 'Skeleton Animal', size: 46, fill: sk.human ? '#ffd23a' : '#7dff5a', stroke: 'rgba(0,0,0,0.85)' }], titan ? 3.4 : 2.4);

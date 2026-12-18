@@ -25,7 +25,7 @@ export const PASSES = [
 // Hammer smashes a rival so they can't steal for 15s; the Freeze Gun freezes one in ice for 15s.
 export const GEAR = [
   { id: 'megatread', title: 'Mega Treadmill', line: ['4x the Speed of', 'your best treadmill'], price: 2_000_000, theme: 'pink', section: 'gear' },
-  { id: 'bat', title: 'Blocky Bat', line: ['An unbreakable', 'bat, yours forever'], price: 300_000, theme: 'blue', section: 'gear', tool: true, range: 11, cool: 0.45 },
+  { id: 'bat', title: 'Blocky Bat', line: ['An unbreakable', 'bat, yours forever'], price: 300_000, theme: 'blue', section: 'gear', tool: true, range: 14, cool: 0.4 },
   { id: 'combo', title: 'Special Combo', line: ['Ban Hammer +', 'Freeze Gun, 2 in 1!'], price: 500_000, theme: 'rainbow', section: 'passes', gives: ['ban', 'freeze'] },
   { id: 'ban', title: 'Ban Hammer', line: ['Smash a thief: they', "can't steal for 15s!"], price: 400_000, theme: 'red', section: 'passes', tool: true, range: 11, cool: 20 },
   { id: 'freeze', title: 'Freeze Gun', line: ['Freeze a rival', 'in ice for 15s!'], price: 200_000, theme: 'ice', section: 'passes', tool: true, range: 45, cool: 20 },

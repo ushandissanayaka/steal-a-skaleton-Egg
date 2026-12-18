@@ -14,6 +14,8 @@
 //   panels       Opening Eggs (eggs growing in your base) and Active phones (what is placed)
 
 import * as THREE from 'three';
+import { skeletonOf } from '../entities/Skeletons.js';
+import { makeBatGlow } from './BatTrap.js';
 import { formatMoney } from '../../shared/gameData.js';
 import { rollPet } from '../entities/Pets.js';
 import {
@@ -125,7 +127,7 @@ const methods = {
     return {
       uid: this.nextUid(), pet: rollPet(1), scale: 1, titan: false, money: def.money, weight: 1,
       box: { style: egg.style, id: egg.id, name: egg.name || (egg.id === 'guardian' ? 'Guardian Egg' : 'Pro Max Egg'), color: egg.eggColor },
-      reward: makePhone(def, { zone: tierZone(def.rarity) }), opened: false,
+      reward: skeletonOf(makePhone(def, { zone: tierZone(def.rarity) })), opened: false,
     };
   },
 
@@ -134,7 +136,7 @@ const methods = {
     return {
       uid: this.nextUid(), pet: rollPet(1), scale: 1, titan: false, money: def.money, weight: 1,
       box: { style: 'shop', id: def.key, name: def.model },
-      reward: makePhone(def, { zone: tierZone(def.rarity) }), opened: true, tier: def.rarity,
+      reward: skeletonOf(makePhone(def, { zone: tierZone(def.rarity) })), opened: true, tier: def.rarity,
     };
   },
 
@@ -290,6 +292,7 @@ const methods = {
     if (mesh) mesh.scale.setScalar(this.tool === 'freeze' ? 1.1 : 0.9);
     this.player.avatar.setTool(mesh);
     this.player.avatar.batUp = this.tool === 'bat'; // the bat is held up high, ready to swing on a click
+    this.batGlow = this.tool === 'bat' && mesh ? makeBatGlow(mesh) : null;
     this.syncShop();
   },
 
@@ -298,7 +301,10 @@ const methods = {
   useTool() {
     const id = this.tool, g = GEAR_BY_ID[id];
     if (!g || this.player.deadT > 0) return false;
-    if ((this.toolCool[id] || 0) > 0) { this.toast(`${g.title} is recharging: ${Math.ceil(this.toolCool[id])}s`, '#ffd23a'); return true; }
+    if ((this.toolCool[id] || 0) > 0) {
+      if (id === 'bat') { if (this.bt) this.bt.batQueued = true; return true; }   // (the bat: swings the moment it can)
+      this.toast(`${g.title} is recharging: ${Math.ceil(this.toolCool[id])}s`, '#ffd23a'); return true;
+    }
     this.player.avatar.punch?.();
     const p = this.pos;
     if (id === 'bat' && this.chase) {
@@ -320,7 +326,7 @@ const methods = {
       const q = o.root.position, d = Math.hypot(q.x - p.x, q.z - p.z);
       if (d < bd && Math.abs(q.y - p.y) < 8) { bd = d; best = o; }
     }
-    if (!best) { this.toast(id === 'freeze' ? 'No rival in range! Get closer.' : 'Nobody to hit! Get next to a rival.', '#ffd23a'); this.toolCool[id] = 0.6; return true; }
+    if (!best) { this.toast(id === 'freeze' ? 'No rival in range! Get closer.' : 'Nobody to hit! Get next to a rival (your bat shines when one is in reach).', '#ffd23a'); this.toolCool[id] = id === 'bat' ? 0.2 : 0.6; return true; }
     const kind = id === 'bat' ? 'bonk' : id;
     this.game.net?.zap?.(best.id, kind);
     this.toolCool[id] = g.cool;

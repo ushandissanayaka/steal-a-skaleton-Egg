@@ -127,7 +127,7 @@ button.vh-timer { cursor: pointer; }
 /* ================================================================ top right: the limited skeleton */
 .vh-limited {
   /* under the player's card, left of the buttons down the right side */
-  position: absolute; right: calc(var(--edge-r, 10px) + 92px); top: calc(var(--top, 0px) + 88px); width: 140px; height: 120px; border: 0; padding: 0; background: none;
+  position: absolute; right: calc(var(--edge-r, 10px) + 92px); top: calc(var(--top, 0px) + 74px); width: 140px; height: 120px; border: 0; padding: 0; background: none;
   pointer-events: auto; cursor: pointer; scale: var(--ui, 1); transform-origin: 100% 0;
 }
 .vh-lim-art { position: absolute; left: 10px; top: 6px; width: 120px; height: 92px; object-fit: contain; animation: vh-bob 2s ease-in-out infinite; }
@@ -493,7 +493,7 @@ html.touch .vh-slow { display: none; }
 html.touch .vh-timers { display: none; }
 html.touch.portrait .vh-stats { bottom: auto; top: calc(var(--top, 0px) + 72px + 400px * var(--ui, 1)); transform-origin: 0 0; }
 /* upright: in the gap between the left buttons and the right side, under the player card */
-html.touch.portrait .vh-tut { top: calc(var(--top, 0px) + 56px); left: calc(var(--edge-l, 10px) + 192px * var(--ui, 1)); right: var(--edge-r, 10px); width: auto; min-height: 0; padding: 4px 6px 4px 48px; white-space: normal; box-sizing: border-box; border-radius: 14px !important; background: rgba(0, 0, 0, 0.42); }
+html.touch.portrait .vh-tut { top: calc(var(--top, 0px) + 42px); left: calc(var(--edge-l, 10px) + 192px * var(--ui, 1)); right: var(--edge-r, 10px); width: auto; min-height: 0; padding: 4px 6px 4px 48px; white-space: normal; box-sizing: border-box; border-radius: 14px !important; background: rgba(0, 0, 0, 0.42); }
 html.touch.portrait .vh-tut { flex-direction: column; gap: 4px; }
 html.touch.portrait .vh-tut .vh-skip { position: static; transform: none; width: auto; height: auto; padding: 3px 10px; font-size: 12px; border-radius: 10px !important; }
 html.touch.portrait .vh-tut > b { font-size: 14px; -webkit-text-stroke-width: 1.4px; }
@@ -525,7 +525,7 @@ html.touch.landscape .vh-right { top: calc(var(--top, 0px) + 100px); gap: 24px; 
 
 /* the player's card, top right corner: picture, name, speaker (a dark glossy pill) */
 .vh-profile {
-  position: absolute; right: var(--edge-r, 10px); top: calc(var(--top, 0px) + 8px); display: flex; align-items: center; gap: 10px;
+  position: absolute; right: var(--edge-r, 10px); top: calc(var(--top, 0px) - 6px); display: flex; align-items: center; gap: 10px;
   height: 54px; max-width: 330px; padding: 0 10px 0 4px; box-sizing: border-box; border-radius: 27px;
   background: linear-gradient(rgba(34, 37, 48, 0.94), rgba(14, 16, 22, 0.94));
   box-shadow: 0 3px 0 rgba(0, 0, 0, 0.55), 0 8px 14px rgba(0, 0, 0, 0.35), inset 0 2px 0 rgba(255, 255, 255, 0.14), inset 0 -3px 0 rgba(0, 0, 0, 0.35);

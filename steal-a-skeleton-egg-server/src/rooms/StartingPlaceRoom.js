@@ -110,7 +110,7 @@ export class StartingPlaceRoom extends Room {
       const kind = m?.kind;
       if (!['freeze', 'ban', 'bonk', 'fart', 'banana', 'freeze5', 'tiny', 'fling', 'jumpscare'].includes(kind) || typeof m?.to !== 'string' || m.to === client.sessionId) return;
       const now = Date.now();
-      if (now - (this.zapAt.get(client.sessionId) || 0) < 1000) return;
+      if (now - (this.zapAt.get(client.sessionId) || 0) < (kind === 'bonk' ? 300 : 1000)) return;
       this.zapAt.set(client.sessionId, now);
       const target = this.clients.find((c) => c.sessionId === m.to);
       if (!target) return;

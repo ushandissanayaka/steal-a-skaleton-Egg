@@ -27,7 +27,7 @@ import { hackerize } from '../entities/PhoneCatalog.js';
 import { installExtras } from './Extras.js';
 import { installAchievements } from './Achievements.js';
 import { installBatTrap } from './BatTrap.js';
-import { skelize, SkelBrain } from '../entities/Skeletons.js';
+import { skelize, skeletonOf, SkelBrain } from '../entities/Skeletons.js';
 import { penSpotOf } from '../entities/PlayerBase.js';
 import { GuardianTalk } from './GuardianTalk.js';
 
@@ -132,7 +132,7 @@ export class BoxHunt {
   // ...and back again (a new uid: it is a new egg in this game)
   unpackItem(b) {
     if (!b || !PET_BY_NAME[b.name]) return null;
-    return { uid: uidSeq++, pet: PET_BY_NAME[b.name], scale: b.scale || 1, titan: !!b.titan, money: Number(b.money) || 0, weight: b.weight || 1, ...(b.box ? { box: b.box, reward: hackerize(bigPhone(asPhone(b.reward), !!b.titan)), opened: !!b.opened, tier: b.tier, readyAt: b.readyAt || 0 } : {}) };
+    return { uid: uidSeq++, pet: PET_BY_NAME[b.name], scale: b.scale || 1, titan: !!b.titan, money: Number(b.money) || 0, weight: b.weight || 1, ...(b.box ? { box: b.box, reward: skeletonOf(hackerize(bigPhone(asPhone(b.reward), !!b.titan))), opened: !!b.opened, tier: b.tier, readyAt: b.readyAt || 0 } : {}) };
   }
 
   // Which frame is yours (the server gives each player a free one). Your pets move there with you.
@@ -264,7 +264,7 @@ export class BoxHunt {
     const away = Math.min(12 * 3600, Math.max(0, (Date.now() - (d.savedAt || Date.now())) / 1000));
     const amount = Math.floor(away * ((d.income || 0) + 10));
     if (away > 60 && amount > 0) this.push({ offline: { amount, away, price: Math.ceil(amount * 2) } });
-    const revive = (b) => (PET_BY_NAME[b.name] ? { uid: b.uid || uidSeq++, pet: PET_BY_NAME[b.name], scale: b.scale || 1, titan: !!b.titan, money: b.money || 0, weight: b.weight || 1, ...(b.box ? { box: b.box, reward: hackerize(bigPhone(asPhone(b.reward), !!b.titan)), opened: !!b.opened, tier: b.tier, readyAt: b.readyAt || 0 } : {}) } : null);
+    const revive = (b) => (PET_BY_NAME[b.name] ? { uid: b.uid || uidSeq++, pet: PET_BY_NAME[b.name], scale: b.scale || 1, titan: !!b.titan, money: b.money || 0, weight: b.weight || 1, ...(b.box ? { box: b.box, reward: skeletonOf(hackerize(bigPhone(asPhone(b.reward), !!b.titan))), opened: !!b.opened, tier: b.tier, readyAt: b.readyAt || 0 } : {}) } : null);
     this.bag = (d.bag || []).map(revive).filter(Boolean);
     for (const b of d.placed || []) {
       const item = revive(b);
@@ -605,6 +605,7 @@ export class BoxHunt {
   click(e) {
     // an egg on your head, home safe: tap in your frame to put it down there (where you tapped)
     if (this.carry?.safe && this.player.deadT <= 0) {
+      if (!this.inMyPen(this.pos.x, this.pos.z, 2) && this.tool) return this.useTool();   // (a tool in hand: swing it)
       if (!this.inMyPen(this.pos.x, this.pos.z, 2)) { this.toast('Take your egg into your base, then tap to place it!', '#ffd23a'); return true; }
       const hit = this.penPointAt(e);
       this.placeCarried(hit && this.inMyPen(hit.x, hit.z, -4) ? hit : null);

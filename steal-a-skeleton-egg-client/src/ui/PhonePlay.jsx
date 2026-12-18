@@ -1,4 +1,4 @@
-// "Play on Phone": while you run on your treadmill a button shows at the bottom; it opens the big
+// "Play on Phone": while you run on your treadmill a big button shows in the middle; it opens the big
 // phone from the front of the treadmill, with its three games (Flappy Bone, Skull Run, Bone Breaker).
 // You keep running while you play, and every point you score is extra Speed (BoxHunt.phoneScore).
 // Leave the treadmill and the phone closes by itself.
@@ -8,6 +8,7 @@ import { drawPhoneHome } from '../game/entities/Treadmill.js';
 import './phone.css';
 
 const W = 300, H = 560;
+const SHARP = 2; // the phone's screen is drawn at twice its size, so it stays sharp when the phone is big
 const GAMES = [
   { id: 'flappy', name: 'Flappy Bone', help: 'Tap to flap · fly through the gaps' },
   { id: 'run', name: 'Skull Run', help: 'Tap to jump · leap over the tombstones' },
@@ -156,6 +157,7 @@ function Game({ id, onScore, onBack }) {
   const [round, setRound] = useState(0);
   useEffect(() => {
     const cv = ref.current, g = cv.getContext('2d');
+    g.setTransform(SHARP, 0, 0, SHARP, 0, 0);
     const st = MAKE[id]((n) => onScore(n));
     let raf, last = performance.now(), overShown = false, started = false;
     const loop = (now) => {
@@ -189,7 +191,7 @@ function Game({ id, onScore, onBack }) {
   }, [id, round]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="phone-game">
-      <canvas ref={ref} width={W} height={H} />
+      <canvas ref={ref} width={W * SHARP} height={H * SHARP} />
       <button type="button" className="phone-back" onClick={onBack}>‹ Apps</button>
     </div>
   );
@@ -197,12 +199,12 @@ function Game({ id, onScore, onBack }) {
 
 function Home({ onOpen }) {
   const ref = useRef(null);
-  useEffect(() => { drawPhoneHome(ref.current.getContext('2d'), W, H); }, []);
+  useEffect(() => { const g = ref.current.getContext('2d'); g.setTransform(SHARP, 0, 0, SHARP, 0, 0); drawPhoneHome(g, W, H); }, []);
   // the icons sit where drawPhoneHome draws them (in units of W/100)
   const spots = [[27, 34, 'flappy'], [73, 34, 'run'], [27, 72, 'breaker']];
   return (
     <div className="phone-game">
-      <canvas ref={ref} width={W} height={H} />
+      <canvas ref={ref} width={W * SHARP} height={H * SHARP} />
       {spots.map(([x, y, id]) => (
         <button type="button" key={id} className="phone-icon" title={GAMES.find((x2) => x2.id === id).name}
           style={{ left: `${x - 13}%`, top: `${((y - 13) * W / 100 / H) * 100}%`, width: '26%', height: `${(26 * W / 100 / H) * 100}%` }}
@@ -217,23 +219,35 @@ export function PhonePlay({ ui, act }) {
   const [app, setApp] = useState(null);
   const on = !!ui.onTread;
   useEffect(() => { if (!on) { setOpen(false); setApp(null); } }, [on]);
+  // while the phone is open the touch controls (joystick, E, Jump) step aside: the phone needs the room
+  // and you keep running on the treadmill anyway (stepping off closes the phone)
+  useEffect(() => {
+    document.documentElement.classList.toggle('phone-open', open);
+    return () => document.documentElement.classList.remove('phone-open');
+  }, [open]);
   if (!on && !open) return null;
-  return (
-    <>
-      {open && (
-        <div className="phone-wrap">
-          <div className="phone-body">
-            <div className="phone-notch" />
-            <div className="phone-screen">
-              {app ? <Game id={app} onScore={(n) => act('phoneScore', n)} onBack={() => setApp(null)} /> : <Home onOpen={setApp} />}
-            </div>
-            {ui.phonePop && <div className="phone-pop" key={ui.phonePop.at}>+{ui.phonePop.amount} Speed</div>}
-          </div>
-        </div>
-      )}
-      <button type="button" className={`phone-btn ${open ? 'exit' : ''}`} onClick={() => { setOpen(!open); setApp(null); }}>
-        <span className="phone-btn-icon">☠</span>{open ? 'Exit Phone' : 'Play on Phone'}
+  const toggle = () => { setOpen(!open); setApp(null); };
+  // closed: a big glowing button in the middle of the screen. Open: the phone as big as the screen
+  // allows, and the Exit button under it (beside it on a phone held sideways).
+  if (!open) {
+    return (
+      <button type="button" className="phone-btn" onClick={toggle}>
+        <span className="phone-btn-icon">☠</span>Play on Phone
       </button>
-    </>
+    );
+  }
+  return (
+    <div className="phone-wrap">
+      <div className="phone-body">
+        <div className="phone-notch" />
+        <div className="phone-screen">
+          {app ? <Game id={app} onScore={(n) => act('phoneScore', n)} onBack={() => setApp(null)} /> : <Home onOpen={setApp} />}
+        </div>
+        {ui.phonePop && <div className="phone-pop" key={ui.phonePop.at}>+{ui.phonePop.amount} Speed</div>}
+      </div>
+      <button type="button" className="phone-btn exit" onClick={toggle}>
+        <span className="phone-btn-icon">✕</span>Exit Phone
+      </button>
+    </div>
   );
 }

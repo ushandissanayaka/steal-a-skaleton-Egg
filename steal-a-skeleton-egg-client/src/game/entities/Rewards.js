@@ -19,7 +19,7 @@ import * as THREE from 'three';
 import { Voxels } from '../util/bake.js';
 import { rollPhone, buildPhone } from './Phones.js';
 import { rollZonePhone } from './PhoneCatalog.js';
-import { buildSkeleton } from './Skeletons.js';
+import { buildSkeleton, skeletonOf } from './Skeletons.js';
 
 const DARK = '#15161c', DARK2 = '#22242c', GOLD = '#d8a020', WHITE = '#eef0f4';
 
@@ -649,6 +649,7 @@ function haloTexture() {
 }
 
 export function buildReward(r) {
+  r = skeletonOf(r);                                      // (everything out of an egg is a skeleton now)
   if (r?.skel) return buildSkeleton(r);                   // a skeleton out of a stage's egg (Skeletons.js)
   if (r.kind !== 'phone') r = asPhone(r);                  // (everything is a phone now)
   if (r.kind === 'phone') return buildPhone(r);
