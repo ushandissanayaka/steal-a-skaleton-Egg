@@ -1,0 +1,135 @@
+/* Where every HUD group sits, on every screen (loaded last, so it has the final say).
+
+   The HUD is four stacks, each pinned to its own corner and scaled with --ui round that corner.
+   Inside a stack the browser lays the buttons out (flexbox), so they can never overlap each other,
+   and the stacks are kept apart from each other and from the touch controls:
+
+     left stack:          Shop, Index, x2 Cash, then your Speed and Cash
+     right stack:         the x2 Luck badge and its promo, the Event / Eggs / Phones buttons, x2 Speed
+     bottom-right stack:  the boosts running, the Arrows switch, the day / night countdown
+                          (on touch screens it sits just above E and Jump; on a phone on its side, as a row)
+     bottom middle:       the guide, the take button and the hotbar (mobile.css)
+
+   While a window is open over the middle of the screen, the stacks step out of its way. */
+
+/* ---------------------------------------------------------------- the stacks */
+.hud-lcol, .hud-rcol, .hud-brcol { position: absolute; display: flex; scale: var(--ui); }
+.hud-lcol > *, .hud-rcol > *, .hud-brcol > * { position: static !important; inset: auto !important; transform: none; translate: none; scale: none; margin: 0; }
+
+.hud-lcol { left: var(--edge-l); top: calc(var(--top) + 60px * var(--ui)); flex-direction: column; align-items: flex-start; gap: 14px; transform-origin: 0 0; }
+.hud-lcol .hud-left { gap: 10px; align-items: flex-start; }
+.hud-lcol .hud-stats { gap: 2px; }
+
+/* right stack: the luck badge beside the button column (short screens), or over it (tall ones) */
+.hud-rcol { right: var(--edge-r); top: calc(var(--top-r) + 100px * var(--ui)); flex-direction: row; align-items: flex-start; gap: 10px; transform-origin: 100% 0; }
+.hud-rcol .hud-right2 { gap: 14px; }
+.hud-rcol .hud-topright { gap: 4px; }
+
+.hud-brcol { right: var(--edge-r); bottom: calc(var(--edge-b) + 8px); flex-direction: column; align-items: flex-end; gap: 12px; transform-origin: 100% 100%; }
+.hud-brcol .boost-timers { gap: 10px; }
+
+/* ---------------------------------------------------------------- touch screens */
+html.touch .hud-lcol { top: var(--top); }
+
+/* on its side: the countdown and the switch go in one row, between x2 Speed and E / Jump */
+html.touch.landscape .hud-brcol { bottom: calc(var(--edge-b) + 62px + 80px * var(--touch)); flex-direction: row; align-items: flex-end; }
+
+/* upright: lots of height, so the right stack is one tall column; the bottom-right stack sits over E / Jump */
+html.touch.portrait .hud-lcol { top: calc(var(--top) + 170px * var(--ui)); }
+html.touch.portrait .hud-rcol { top: calc(var(--top) + 170px * var(--ui)); flex-direction: column; align-items: flex-end; gap: 16px; }
+html.touch.portrait .hud-brcol { bottom: calc(var(--edge-b) + 40px + 200px * var(--touch)); }
+
+/* ---------------------------------------------------------------- the side panels (Opening Eggs, Active phones)
+   beside the right stack, from its top down to just above the hotbar, never under E / Jump */
+.side-panel {
+  --sp-right: calc(var(--edge-r) + 300px * var(--ui));
+  --sp-top: calc(var(--top-r) + 100px * var(--ui));
+  right: var(--sp-right) !important; top: var(--sp-top) !important; transform: none !important;
+  width: min(calc(var(--u) * 50), calc(var(--vw, 100vw) - var(--sp-right) - var(--edge-l))) !important;
+  max-height: calc(var(--vh, 100vh) - var(--sp-top) - var(--edge-b) - 110px * var(--ui)) !important;
+  animation-name: side-in2 !important;
+}
+@keyframes side-in2 { from { transform: translateX(30%) rotateY(-30deg); opacity: 0; } }
+.side-panel { align-items: stretch !important; }   /* (an older rule pushed its rows to the right) */
+.side-panel .side-body { min-height: 0; }
+.side-panel .side-close { display: none; }
+html.touch.landscape .side-panel { --sp-right: calc(var(--edge-r) + max(300px * var(--ui), 210px * var(--touch) + 30px)); }
+html.touch.portrait .side-panel { --sp-right: calc(var(--edge-r) + 170px * var(--ui)); --sp-top: calc(var(--top) + 170px * var(--ui)); max-height: calc(var(--vh, 100vh) - var(--sp-top) - var(--edge-b) - 60px - 300px * var(--touch)) !important; }
+
+/* ---------------------------------------------------------------- a window is open: the edges step aside */
+.hud.pop-open :is(.hud-lcol, .hud-rcol, .hud-brcol, .hud-bottom, .game-title, .hunt-objective, .chased, .day-clock, .net-chip, .side-panel) {
+  visibility: hidden; pointer-events: none;
+}
+
+/* ---------------------------------------------------------------- the popups (.gp windows)
+   They already size from --u (the smaller of the screen's width and height). Here: their tab bars
+   never run off the screen, and the window shrinks to leave room for them. */
+.gp-wrap { box-sizing: border-box; overflow: hidden; }
+.gp-wrap > .gp { flex-shrink: 1; min-height: 0; max-height: 100%; max-width: 100%; }
+.gp-wrap > .gp-tabs, .gp-wrap > .sl2-tabs, .gp-wrap > .ev-tabs { flex: none; }
+
+/* wide screens (desktop, tablet, a phone on its side): the Shop's tabs in two columns beside the
+   window (one column of seven is taller than most screens), and the window leaves room for them */
+@media (min-aspect-ratio: 4/5) and (min-width: 761px), (max-height: 520px) and (min-aspect-ratio: 4/5) {
+  .gp-wrap:has(> .gp-tabs) > .gp { max-width: calc(100% - var(--u) * 30); }
+  .gp-wrap > .gp-tabs { display: grid; grid-auto-flow: column; grid-template-rows: repeat(4, auto); gap: calc(var(--u) * 0.6) calc(var(--u) * 2.4); align-content: center; }
+  .gp-wrap > .gp-tabs svg { width: calc(var(--u) * 7); height: calc(var(--u) * 6); }
+  .gp-wrap > .gp-tabs span { font-size: calc(var(--u) * 2.6); }
+  .gp-wrap > .gp { height: min(calc(var(--u) * 66), 100%); }
+}
+
+/* narrow screens (upright): the tabs wrap into rows under the window, the window takes the rest */
+@media (max-width: 760px), (max-aspect-ratio: 4/5) {
+  .gp-wrap { justify-content: center; padding-top: calc(var(--top, 10px)); }
+  .gp-wrap > .gp { width: 100%; flex: 0 1 auto; height: calc(var(--vh, 100vh) * 0.8); }
+  .gp-wrap > .gp-tabs { flex-wrap: wrap; justify-content: center; gap: calc(var(--u) * 0.6) calc(var(--u) * 1.4); max-width: 100%; }
+  .gp-wrap > .gp-tabs button { width: calc(var(--u) * 11); }
+  .gp-wrap > .gp-tabs span { font-size: calc(var(--u) * 2.6); white-space: nowrap; }
+}
+
+/* narrow screens: the Phone Index stacks (the phones, then the picked phone and the rewards under
+   them), its title bar keeps the progress small, and the stage names fit their pictures */
+@media (max-aspect-ratio: 4/5) {
+  .gp.dex .dx-layout { flex-direction: column; }
+  .gp.dex .dx-main { min-height: 0; flex: 1 1 auto; }
+  .gp.dex .dx-side { width: auto; flex: none; flex-direction: row; align-items: stretch; max-height: 34%; }
+  .gp.dex .dx-side > * { flex: 1 1 0; min-width: 0; }
+  .gp.dex .dx-art b { font-size: calc(var(--u) * 2.1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 2px; }
+}
+@media (max-width: 760px), (max-aspect-ratio: 4/5) {
+  .gp-bar h1 { font-size: calc(var(--u) * 4); }
+  .ix-progress .pct { font-size: calc(var(--u) * 2.6); white-space: nowrap; }
+  .ix-progress small { font-size: calc(var(--u) * 1.8); white-space: nowrap; }
+}
+
+/* every window's side column scrolls on its own when the screen is short, instead of running out of the window */
+.gp.dex .dx-side { min-height: 0; overflow-y: auto; overflow-x: hidden; }
+
+/* the cards inside a window follow the window's own width (not the screen's): a window made narrower
+   to leave room for its tabs gets the same tidy, fewer-column layout a phone does */
+.gp { container-type: inline-size; container-name: gpwin; }
+@container gpwin (max-width: 760px) {
+  .s2-tiles { grid-template-columns: repeat(4, 1fr); }
+  .s2-egg.sunset .s2-tiles { grid-template-columns: repeat(3, 1fr); }
+  .s2-deals { grid-template-columns: repeat(2, 1fr); row-gap: calc(var(--u) * 3); }
+  .s2-odds-grid { grid-template-columns: repeat(4, 1fr); }
+  .ps2-grid { grid-template-columns: repeat(2, 1fr); }
+  .gp-grid.two, .gp-grid.three, .gp-grid.six { grid-template-columns: 1fr 1fr; }
+  .gp-grid.six .gp-card, .gp-grid.six .gp-card.wide { grid-column: span 1; }
+  .gp-card.limited { grid-column: span 2; }
+  .crate-pcs { grid-template-columns: repeat(3, 1fr); }
+  .crate-deals { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* the Phone Shop: each card keeps its full height (name, cash and Buy), the window scrolls instead */
+.ps2-grid { grid-auto-rows: max-content; align-content: start; }
+.ps2-timer { white-space: nowrap; }
+@media (max-width: 760px), (max-aspect-ratio: 4/5) {
+  .ps2-timer { margin-right: calc(var(--u) * 2); font-size: calc(var(--u) * 2.2); }
+  .ps2-timer svg { width: calc(var(--u) * 3.4); height: calc(var(--u) * 3.4); }
+}
+
+/* the Shop's egg deals: four in a row only when the window is wide enough for them, else two by two */
+@container gpwin (max-width: 1060px) {
+  .s2-deals { grid-template-columns: repeat(2, 1fr); row-gap: calc(var(--u) * 3); }
+}

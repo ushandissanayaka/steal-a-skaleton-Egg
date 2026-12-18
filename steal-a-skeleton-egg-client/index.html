@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <title>Steal a Skeleton Egg</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Fredoka+One&family=Lilita+One&family=Luckiest+Guy&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet" />
+    <!-- The loading page is drawn by the page itself, so it shows from the very first moment instead of
+         an empty screen while the game code downloads. It looks the same as the game's own loading
+         page (src/ui/LoadingScreen.jsx, loading.css), which removes this one when it takes over. -->
+    <style>
+      html, body { margin: 0; height: 100%; background: #10131c; }
+      /* the loading page (index.html draws it from the first moment; LoadingScreen.jsx takes over with
+         the same classes and shows the real progress) */
+      .ld { position: fixed; inset: 0; z-index: 60; overflow: hidden; background: #10131c; font-family: 'Montserrat', 'Fredoka', 'Segoe UI', system-ui, sans-serif; color: #fff; transition: opacity 0.6s ease; }
+      .ld.out { opacity: 0; pointer-events: none; }
+      .ld-bg { position: absolute; inset: -60px; background: url('./loading/bg.jpg') center / cover no-repeat; filter: blur(2px) saturate(1.1); transform: scale(1.03); }
+      .ld-shade { position: absolute; inset: 0; background: radial-gradient(circle at 50% 42%, rgba(16, 19, 28, 0.35), rgba(12, 14, 22, 0.7)); }
+      .ld-center { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; text-align: center; }
+      .ld-icon { position: relative; width: 150px; height: 150px; margin-bottom: 26px; }
+      .ld-icon img { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; border: 5px solid #1c1e26; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); display: block; animation: ld-bob 2.4s ease-in-out infinite; }
+      .ld-icon i { position: absolute; border-radius: 50%; background: #f2c21b; box-shadow: 0 0 8px rgba(242, 194, 27, 0.8); animation: ld-twinkle 1.8s ease-in-out infinite; }
+      .ld-icon i:nth-of-type(1) { width: 10px; height: 10px; left: -10px; top: -8px; }
+      .ld-icon i:nth-of-type(2) { width: 8px; height: 8px; right: 14px; top: -14px; animation-delay: 0.5s; }
+      .ld-icon i:nth-of-type(3) { width: 5px; height: 5px; right: -12px; top: 16px; animation-delay: 1s; }
+      .ld-title { display: flex; align-items: center; gap: 10px; margin: 0; font-size: clamp(22px, 2.6vw, 30px); font-weight: 800; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
+      .ld-title svg { width: 26px; height: 26px; flex: none; }
+      .ld-sub { margin: 8px 0 0; font-size: clamp(14px, 1.4vw, 18px); font-weight: 600; color: #9aa0ab; }
+      .ld-dots { display: flex; gap: 9px; margin-top: 26px; }
+      .ld-dots i { width: 11px; height: 11px; border-radius: 50%; background: #3e434e; animation: ld-dot 1.2s ease-in-out infinite; }
+      .ld-dots i:nth-child(2) { animation-delay: 0.2s; }
+      .ld-dots i:nth-child(3) { animation-delay: 0.4s; }
+      .ld-bottom { position: absolute; left: 50%; bottom: 52px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 10px; }
+      .ld-status { font-size: clamp(13px, 1.2vw, 16px); font-weight: 700; color: #a8adb8; white-space: nowrap; }
+      .ld-status.err { color: #ff8a7a; white-space: normal; max-width: 80vw; text-align: center; }
+      .ld-bar { width: min(260px, 60vw); height: 4px; border-radius: 3px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+      .ld-bar b { display: block; height: 100%; width: 3%; border-radius: 3px; background: linear-gradient(90deg, #36c95f, #9be15d); transition: width 0.5s ease; }
+      @keyframes ld-bob { 50% { transform: translateY(-6px); } }
+      @keyframes ld-dot { 40% { background: #c8ccd4; transform: translateY(-3px); } }
+      @keyframes ld-twinkle { 50% { opacity: 0.35; transform: scale(0.7); } }
+      @media (max-height: 520px) { .ld-icon { width: 100px; height: 100px; margin-bottom: 12px; } .ld-bottom { bottom: 18px; } .ld-dots { margin-top: 12px; } }
+    </style>
+  </head>
+  <body>
+    <div id="boot" class="ld" role="status" aria-label="Loading Steal a Skeleton Egg">
+      <div class="ld-bg"></div>
+      <div class="ld-shade"></div>
+      <div class="ld-center">
+        <div class="ld-icon"><img src="./loading/icon.jpg" alt="" /><i></i><i></i><i></i></div>
+        <h1 class="ld-title">Steal a Skeleton Egg <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#22c55e" /><path d="M7 12.5 L10.5 16 L17.5 8.5" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg></h1>
+        <p class="ld-sub">User Created Game</p>
+        <div class="ld-dots"><i></i><i></i><i></i></div>
+      </div>
+      <div class="ld-bottom"><div class="ld-status">Loading</div><div class="ld-bar"><b></b></div></div>
+    </div>
+    <div id="root"></div>
+    <!-- Boxity SDK (pinned v1): must load before the game code and before any matchmaker request.
+         It sits after the loading page so waiting for it never leaves the screen empty. -->
+    <script src="https://sdk.bloxity.io/v1/legion-sdk.min.js"></script>
+    <script type="module" src="./src/main.jsx"></script>
+  </body>
+</html>

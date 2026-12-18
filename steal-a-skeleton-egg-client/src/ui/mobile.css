@@ -1,0 +1,114 @@
+/* Fitting the game to every screen: phones held either way, tablets and small windows.
+   responsive.js measures the screen and sets --ui (HUD size), --pop (popup size), --touch (touch
+   controls), --vw / --vh (the screen in px) and the classes .touch / .portrait / .landscape on <html>.
+   Every HUD group is pinned to its own corner or edge and scaled around that point, so groups never
+   drift into each other; on touch screens each area has one job:
+     top left:     Shop / Index, with strength and cash under them
+     top middle:   the goal message (and "the guardian is chasing you")
+     top right:    profile card, signal chip
+     bottom left:  joystick        bottom middle: take prompt, Auto Swing, hotbar        bottom right: E and Jump
+   Popups are zoomed to fit whole on the screen, and the touch buttons hide while one is open. */
+
+/* the page never scrolls or zooms under the player's fingers */
+html, body, .app, .viewport, .viewport canvas { touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  --ui: 1; --pop: 1; --touch: 1;
+  --top: calc(max(env(safe-area-inset-top, 0px), var(--boxity-ui-top, 0px)) + 10px);
+  --top-r: calc(env(safe-area-inset-top, 0px) + 4px);   /* the top-right corner: Boxity's toolbar is on the left, so it can sit higher */
+  --edge-l: calc(env(safe-area-inset-left, 0px) + 12px);
+  --edge-r: calc(env(safe-area-inset-right, 0px) + 12px);
+  --edge-b: calc(env(safe-area-inset-bottom, 0px) + 10px);
+}
+
+/* ---------------------------------------------------------------- touch controls */
+.mobile-controls { position: absolute; inset: 0; pointer-events: none; z-index: 5; font-family: 'Fredoka', sans-serif; }
+.joystick {
+  position: absolute; left: calc(var(--edge-l) + 16px); bottom: calc(var(--edge-b) + 18px); width: 150px; height: 150px; border-radius: 50%; pointer-events: auto; touch-action: none;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.06)); border: 3px solid rgba(255, 255, 255, 0.45);
+  display: grid; place-items: center; scale: var(--touch); transform-origin: 0 100%;
+}
+.joystick-knob {
+  width: 64px; height: 64px; border-radius: 50%; background: rgba(255, 255, 255, 0.85); border: 3px solid #14141a;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35); pointer-events: none;
+}
+.touch-btn {
+  position: absolute; display: grid; place-items: center; border-radius: 50%; border: 4px solid #14141a; pointer-events: auto; touch-action: none;
+  color: #fff; font: 800 34px 'Fredoka', sans-serif; -webkit-text-stroke: 1.4px #14141a; paint-order: stroke fill; box-shadow: 0 4px 0 #14141a;
+  scale: var(--touch); transform-origin: 100% 100%;
+}
+.touch-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #14141a; }
+.touch-btn.jump { right: calc(var(--edge-r) + 18px); bottom: calc(var(--edge-b) + 24px); width: 96px; height: 96px; background: linear-gradient(#5fbfff, #1f7ad6); }
+.touch-btn.action { right: calc(var(--edge-r) + 18px + 116px * var(--touch)); bottom: calc(var(--edge-b) + 46px); width: 80px; height: 80px; background: linear-gradient(#ffd85c, #f2a51f); }
+.rotate-hint {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 18px 26px; border-radius: 14px; pointer-events: none;
+  background: rgba(20, 22, 30, 0.9); border: 3px solid #fff; color: #fff; font-size: 22px; font-weight: 800; text-align: center;
+}
+
+/* ---------------------------------------------------------------- every screen: scale each group around its anchor
+   (things centred with left: 50% + translate(-50%) scale around the point they are pinned to, their
+   left / top edge before the translate: scaling around their own middle would push them off-centre) */
+.profile-card { top: var(--top-r); right: var(--edge-r); scale: var(--ui); transform-origin: 100% 0; }
+.profile-card b { max-width: 170px; }
+.net-chip { top: calc(var(--top-r) + 58px * var(--ui)); right: var(--edge-r); scale: var(--ui); transform-origin: 100% 0; }
+.hud-bottom { bottom: var(--edge-b); scale: var(--ui); transform-origin: 0 100%; }
+.hunt-objective { top: var(--top); scale: var(--ui); transform-origin: 0 0; width: max-content; box-sizing: border-box; max-width: calc((var(--vw, 100vw) - 2 * (340px * var(--ui) + 24px)) / var(--ui)); white-space: normal; text-align: center; }
+.chased { top: calc(var(--top) + 58px * var(--ui)); scale: var(--ui); transform-origin: 0 0; white-space: nowrap; }
+.hud-toast { scale: var(--ui); transform-origin: 0 0; width: max-content; max-width: calc(var(--vw, 100vw) * 0.9 / var(--ui)); white-space: normal; text-align: center; }
+.zone-toast { scale: var(--ui); transform-origin: 0 0; }
+.upgrade-panel { scale: var(--pop); transform-origin: 0 0; }
+
+/* popups: zoomed (so their layout shrinks too) to fit whole on the screen */
+.popup-wrap { padding: var(--top) var(--edge-r) var(--edge-b) var(--edge-l); box-sizing: border-box; }
+.popup-wrap > * { zoom: var(--pop); }
+.popup { width: min(820px, calc(var(--vw, 100vw) * 0.8 / var(--pop))); height: min(560px, calc(var(--vh, 100vh) * 0.9 / var(--pop))); }
+.popup.index { width: min(980px, calc(var(--vw, 100vw) * 0.92 / var(--pop))); }
+.popup.offline { width: min(620px, calc(var(--vw, 100vw) * 0.9 / var(--pop))); height: auto; max-height: calc(var(--vh, 100vh) * 0.94 / var(--pop)); }
+.popup-wrap > .playtime { zoom: calc(var(--pop) * 0.86); width: min(660px, calc(var(--vw, 100vw) * 0.9 / (var(--pop) * 0.86))); }
+.index-side { overflow-y: auto; min-height: 0; }
+
+/* ---------------------------------------------------------------- touch screens */
+html.touch .slow-mode { display: none; }   /* the joystick walks slowly when pushed a little */
+html.touch .hunt-objective { font-size: 30px; }
+html.touch .hud-bottom { bottom: var(--edge-b); }
+html.touch .hud-toast { top: 34%; }
+
+/* side panels (every screen): beside the right edge, from under the profile card down to the bottom */
+.side-panel .panel-box { width: min(380px, calc((var(--vw, 100vw) - var(--edge-l) - var(--edge-r) - 110px * var(--ui)) / var(--pop))); display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; }
+.side-panel .panel-body { height: auto; flex: 1 1 auto; min-height: 120px; }
+.side-panel .panel-body .empty { margin-top: 30px; }
+
+/* ---------------------------------------------------------------- phones held upright */
+html.touch.portrait .net-chip { top: calc(var(--top) + 14px * var(--ui)); right: auto; left: var(--edge-l); transform-origin: 0 0; }
+html.touch.portrait .hunt-objective { top: calc(var(--top) + 64px * var(--ui)); max-width: calc((var(--vw, 100vw) - 24px) / var(--ui)); }
+html.touch.portrait .chased { top: calc(var(--top) + 150px * var(--ui)); }
+/* the hotbar and Auto Swing sit above the joystick row; E goes right above Jump */
+html.touch.portrait .hud-bottom { bottom: calc(var(--edge-b) + 46px + 184px * var(--touch)); }
+html.touch.portrait .touch-btn.action { right: calc(var(--edge-r) + 26px); bottom: calc(var(--edge-b) + 34px + 104px * var(--touch)); }
+/* popups upright: the Shop's tabs go in a row under it, and popups use the screen's height */
+html.touch.portrait .popup-wrap { flex-direction: column; gap: 8px; }
+html.touch.portrait .shop-tabs { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 6px 16px; }
+html.touch.portrait .popup { width: calc(var(--vw, 100vw) * 0.96 / var(--pop)); height: calc(var(--vh, 100vh) * 0.66 / var(--pop)); }
+html.touch.portrait .popup.offline { height: auto; }
+html.touch.portrait .index-layout { grid-template-columns: 1fr; overflow-y: auto; }
+html.touch.portrait .index-side { min-height: auto; }
+
+/* the guide's message at the bottom: never wider than the screen (it sits in the scaled bottom column) */
+.guide-msg { width: max-content; max-width: calc((var(--vw, 100vw) - 24px) / var(--ui)); box-sizing: border-box; }
+.guide-text b, .guide-text small { overflow-wrap: anywhere; }
+html.touch.landscape .guide-msg { max-width: calc((var(--vw, 100vw) - 2 * (190px * var(--touch) + 40px)) / var(--ui)); } /* between the joystick and E / Jump */
+html.touch.portrait .guide-msg { max-width: calc((var(--vw, 100vw) - 20px) / var(--ui)); }
+html.touch.portrait .guide-text b { font-size: 27px; }
+html.touch.portrait .guide-text small { font-size: 19px; }
+
+/* the game's name and the tutorial: top middle, scaled round the point it is pinned to; the goal
+   message and the chase warning go under it */
+.game-title { top: var(--top); scale: var(--ui); transform-origin: 0 0; }
+.hunt-objective { top: calc(var(--top) + 92px * var(--ui)); }
+.chased { top: calc(var(--top) + 150px * var(--ui)); }
+html.touch.portrait .game-title h1 { font-size: 36px; }
+
+.day-clock { top: calc(var(--top) + 96px * var(--ui)); scale: var(--ui); transform-origin: 0 0; translate: -50% 0; transform: none; }
+.day-clock.stop { top: calc(var(--top) + 150px * var(--ui)); }
+
+/* the day / night countdown on touch screens: above the jump button, scaled with the HUD */

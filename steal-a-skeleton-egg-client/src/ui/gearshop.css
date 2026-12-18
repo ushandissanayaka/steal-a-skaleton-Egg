@@ -1,0 +1,65 @@
+/* The Hammer Shop and Aura Shop popups: chunky 3D cards in a sideways-scrolling row. Each card has
+   its own colours (--c1 top, --c2 bottom), bright rays behind the item, a dotted pattern, a thick dark
+   outline with a bevel and a drop shadow; buttons are raised blocks that press down. */
+
+.popup.gear-shop { width: min(1000px, calc(var(--vw, 100vw) * 0.86 / var(--pop, 1))); height: min(600px, calc(var(--vh, 100vh) * 0.9 / var(--pop, 1))); }
+.popup header.purple { background: linear-gradient(#f0a0ff, #b04ae8); }
+.gear-body { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 14px 14px 10px;
+  background-color: #24212e; background-image: radial-gradient(#2e2b3a 2px, transparent 2.5px); background-size: 16px 12px; }
+.gear-row { flex: 1; min-height: 0; display: flex; gap: 16px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 4px 4px 10px; touch-action: pan-x; }
+.gear-row::-webkit-scrollbar { display: none; }
+
+.gear-card {
+  position: relative; flex: 0 0 300px; scroll-snap-align: start; display: flex; flex-direction: column; align-items: center; padding: 12px 12px 12px;
+  border: 4px solid #16131f; border-radius: 14px; overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 46%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 38%),
+    repeating-conic-gradient(from 0deg at 50% 46%, rgba(255, 255, 255, 0.16) 0 7deg, transparent 7deg 18deg),
+    radial-gradient(rgba(0, 0, 0, 0.10) 2.5px, transparent 3px) 0 0 / 22px 22px,
+    linear-gradient(var(--c1), var(--c2));
+  box-shadow: 0 6px 0 #16131f, inset 0 3px 0 rgba(255, 255, 255, 0.35), inset 0 -6px 0 rgba(0, 0, 0, 0.18);
+}
+.gear-card.on { border-color: #ffd23a; box-shadow: 0 6px 0 #16131f, 0 0 0 3px #16131f, 0 0 18px 4px rgba(255, 210, 58, 0.55), inset 0 3px 0 rgba(255, 255, 255, 0.35); }
+.gear-card .g-name { font-size: 30px; font-weight: 800; line-height: 1.05; text-align: center; white-space: nowrap; color: #fff; -webkit-text-stroke: 3px #16131f; paint-order: stroke fill; text-shadow: 0 3px 0 #16131f; }
+.gear-card .g-name { font-size: 26px; letter-spacing: -0.3px; max-width: 100%; }
+.gear-card .g-rarity { margin-top: 2px; font-size: 24px; font-weight: 800; -webkit-text-stroke: 2.4px #16131f; paint-order: stroke fill; text-shadow: 0 2px 0 #16131f; }
+.gear-card .g-art { flex: 1; min-height: 0; width: 100%; display: grid; place-items: center; }
+.gear-card .g-art img { width: 100%; max-width: 250px; max-height: 100%; object-fit: contain; filter: drop-shadow(0 6px 0 rgba(0, 0, 0, 0.25)) drop-shadow(0 0 2px #16131f); animation: g-float 2.6s ease-in-out infinite; }
+.gear-card:nth-child(2n) .g-art img { animation-delay: -1.3s; }
+@keyframes g-float { 50% { transform: translateY(-6px) rotate(-1.5deg); } }
+
+.g-stat { position: relative; width: 100%; height: 50px; display: flex; align-items: center; justify-content: center; gap: 8px; margin: 6px 0 8px; border-radius: 9px;
+  background: rgba(20, 18, 30, 0.62); box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.35); font-size: 26px; font-weight: 800; color: #fff; -webkit-text-stroke: 2px #16131f; paint-order: stroke fill; }
+.g-stat em { font-style: normal; color: #8cff5a; }
+.g-stat .g-mini { width: 46px; height: 46px; position: absolute; left: 6px; top: 2px; }
+.g-stat .g-flex { position: absolute; left: 6px; top: 4px; width: 42px; height: 42px; }
+.g-stat .g-flex svg { width: 100%; height: 100%; }
+.g-arrow { position: absolute; left: 50%; top: -44px; transform: translateX(-50%); font-size: 46px; font-style: normal; color: #fff; -webkit-text-stroke: 3px #16131f; animation: g-arrow 0.8s ease-in-out infinite alternate; pointer-events: none; }
+@keyframes g-arrow { to { transform: translate(-50%, 8px); } }
+
+.g-buy { width: 100%; display: flex; gap: 10px; }
+.g-btn {
+  position: relative; flex: 1; height: 58px; border: 4px solid #16131f; border-radius: 8px; color: #fff; font-family: inherit; font-size: 28px; font-weight: 800; cursor: pointer;
+  -webkit-text-stroke: 2.4px #16131f; paint-order: stroke fill; text-shadow: 0 2px 0 #16131f;
+  box-shadow: 0 5px 0 #16131f, inset 0 3px 0 rgba(255, 255, 255, 0.45), inset 0 -5px 0 rgba(0, 0, 0, 0.2);
+  transition: transform 0.06s, box-shadow 0.06s, filter 0.1s;
+}
+.g-btn::before { content: ''; position: absolute; left: 6px; right: 6px; top: 4px; height: 34%; border-radius: 5px; background: rgba(255, 255, 255, 0.25); pointer-events: none; }
+.g-btn:hover:not(:disabled) { filter: brightness(1.1); }
+.g-btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 #16131f, inset 0 3px 0 rgba(255, 255, 255, 0.45); }
+.g-btn.green { background: linear-gradient(#7af04a, #36b52a); }
+.g-btn.red { background: linear-gradient(#ff5a4a, #c81e24); }
+.g-btn.blue { background: linear-gradient(#6ad0ff, #2a86e8); }
+.g-btn.grey { background: linear-gradient(#c8c8d2, #8a8a96); cursor: default; }
+
+.gear-scroll { position: relative; height: 8px; margin: 2px 6px 0; border-radius: 4px; background: rgba(255, 255, 255, 0.08); }
+.gear-scroll i { position: absolute; top: 0; height: 100%; border-radius: 4px; background: #6a8ad8; transition: left 0.08s; }
+.gear-shop.aura .gear-scroll i { background: #a86ad8; }
+
+/* small screens: the cards keep their size (the popup is zoomed to fit), fewer show at once */
+/* phones upright: the shop is zoomed a little bigger than other popups, about one and a half cards show */
+html.touch.portrait .popup-wrap > .popup.gear-shop {
+  zoom: calc(var(--pop, 1) * 1.4); width: calc(var(--vw, 100vw) * 0.96 / (var(--pop, 1) * 1.4));
+  height: min(620px, calc(var(--vh, 100vh) * 0.62 / (var(--pop, 1) * 1.4)));
+}
+.g-btn.green.poor { filter: saturate(0.55) brightness(0.85); } /* not enough cash yet: still green, a little dimmed */

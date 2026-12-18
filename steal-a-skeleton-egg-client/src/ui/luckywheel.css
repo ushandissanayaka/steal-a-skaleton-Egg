@@ -1,0 +1,104 @@
+/* The Lucky Wheel's window (LuckyWheel.jsx). Sized in --u (the windows' unit, from shop.css) and
+   the screen, so it fits every screen: wheel beside the prizes on wide screens, above them on
+   upright phones, a smaller wheel on short sideways phones. */
+
+.gp.lucky { width: min(calc(var(--u) * 92), 100%); display: flex; flex-direction: column; }
+.gp-wrap > .gp.lucky { height: auto; }
+.lw-body {
+  flex: 1 1 auto; min-height: 0; overflow: auto;
+  display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 3);
+  padding: calc(var(--u) * 2.4) calc(var(--u) * 3);
+  background: radial-gradient(circle at 30% 45%, #3a1a6e 0%, #1a0f3a 60%, #120a28 100%);
+}
+
+/* ---- the wheel */
+.lw-stage { position: relative; flex: none; }
+.lw-wheel {
+  --size: min(calc(var(--u) * 46), calc(var(--vh, 100vh) * 0.56), calc(var(--vw, 100vw) * 0.5));
+  position: relative; width: var(--size); height: var(--size);
+  filter: drop-shadow(0 0 calc(var(--u) * 2.4) rgba(255, 190, 40, 0.55));
+}
+.lw-wheel svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.lw-wheel.rolling { filter: drop-shadow(0 0 calc(var(--u) * 3.6) rgba(255, 220, 80, 0.9)); }
+.lw-pointer {
+  position: absolute; z-index: 2; left: 50%; top: calc(var(--size) * -0.05);
+  width: 0; height: 0; transform: translateX(-50%);
+  border-left: calc(var(--size) * 0.06) solid transparent; border-right: calc(var(--size) * 0.06) solid transparent;
+  border-top: calc(var(--size) * 0.12) solid #e8202e;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.5));
+}
+.lw-wheel.rolling .lw-pointer { animation: lw-tick 0.12s ease-in-out infinite alternate; }
+@keyframes lw-tick { from { transform: translateX(-50%) rotate(-7deg); } to { transform: translateX(-50%) rotate(7deg); } }
+.lw-ico { font-size: 17px; }
+.lw-lab { font: 900 14px 'Lilita One', 'Arial Black', sans-serif; fill: #fff; stroke: #10131a; stroke-width: 3px; paint-order: stroke; }
+.lw-hub { font-size: 16px; fill: #b8860b; font-weight: 900; }
+.lw-bulb { fill: #fff6b0; animation: lw-blink 0.8s steps(1) infinite; }
+.lw-bulb.b { animation-delay: 0.4s; }
+.lw-wheel.rolling .lw-bulb { animation-duration: 0.25s; }
+.lw-wheel.rolling .lw-bulb.b { animation-delay: 0.125s; }
+@keyframes lw-blink { 0% { fill: #fff6b0; } 50% { fill: #ff8a1a; } }
+
+/* the prize, over the wheel as it lands */
+.lw-win {
+  position: absolute; inset: 22% 8%; z-index: 3;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 0.4);
+  border-radius: calc(var(--u) * 2.4); text-align: center;
+  background: rgba(16, 8, 40, 0.88); border: calc(var(--u) * 0.4) solid #ffd23a;
+  box-shadow: 0 0 calc(var(--u) * 4) rgba(255, 210, 60, 0.8);
+  animation: lw-pop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.lw-win span { font-size: calc(var(--u) * 6); line-height: 1; }
+.lw-win b { font: 400 calc(var(--u) * 4.2) 'Lilita One', 'Arial Black', sans-serif; color: #ffd23a; -webkit-text-stroke: calc(var(--u) * 0.25) #3a1a00; }
+.lw-win small { font: 800 calc(var(--u) * 2.3) system-ui, sans-serif; color: #fff; padding: 0 calc(var(--u) * 1); }
+.lw-win.jackpot { border-color: #ff5ab8; box-shadow: 0 0 calc(var(--u) * 6) rgba(255, 90, 184, 0.9); }
+@keyframes lw-pop { from { transform: scale(0.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+/* ---- the side: free spin, the button and the prizes */
+.lw-side { flex: 1 1 calc(var(--u) * 34); min-width: 0; max-width: calc(var(--u) * 40); display: flex; flex-direction: column; gap: calc(var(--u) * 1.4); }
+.lw-free { font: 800 calc(var(--u) * 2.4) system-ui, sans-serif; color: #fff; text-align: center; }
+.lw-spin {
+  font: 400 calc(var(--u) * 3.6) 'Lilita One', 'Arial Black', sans-serif; color: #fff; letter-spacing: 0.02em;
+  padding: calc(var(--u) * 1.4) calc(var(--u) * 2); border-radius: calc(var(--u) * 1.6); cursor: pointer;
+  border: calc(var(--u) * 0.35) solid #0b3a10; background: linear-gradient(#6aff5a, #20b82a);
+  box-shadow: 0 calc(var(--u) * 0.6) 0 #0b6a14; -webkit-text-stroke: calc(var(--u) * 0.2) #0b3a10;
+  touch-action: manipulation;
+}
+.lw-spin.free { background: linear-gradient(#ffe14a, #ff9a1a); border-color: #6a3a00; box-shadow: 0 calc(var(--u) * 0.6) 0 #a85a00; -webkit-text-stroke-color: #6a3a00; animation: lw-glow 1s ease-in-out infinite alternate; }
+.lw-spin.poor { filter: grayscale(0.7) brightness(0.8); }
+.lw-spin:active:not(:disabled) { transform: translateY(calc(var(--u) * 0.4)); box-shadow: none; }
+.lw-spin:disabled { opacity: 0.7; cursor: default; animation: none; }
+@keyframes lw-glow { from { box-shadow: 0 calc(var(--u) * 0.6) 0 #a85a00, 0 0 0 rgba(255, 210, 60, 0); } to { box-shadow: 0 calc(var(--u) * 0.6) 0 #a85a00, 0 0 calc(var(--u) * 2.6) rgba(255, 210, 60, 0.9); } }
+.lw-prizes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 0.7); }
+.lw-prizes li {
+  display: flex; align-items: center; gap: calc(var(--u) * 0.8); min-width: 0;
+  padding: calc(var(--u) * 0.6) calc(var(--u) * 0.9); border-radius: calc(var(--u) * 1);
+  background: rgba(255, 255, 255, 0.08); border-left: calc(var(--u) * 0.6) solid var(--c);
+  font: 800 calc(var(--u) * 1.9) system-ui, sans-serif; color: #fff;
+}
+.lw-prizes li i { font-style: normal; font-size: calc(var(--u) * 2.4); }
+.lw-prizes li span { line-height: 1.15; overflow-wrap: anywhere; }
+.lw-prizes li.hot { background: var(--c); box-shadow: 0 0 calc(var(--u) * 1.6) var(--c); animation: lw-pop 0.4s; }
+
+/* upright phones and narrow windows: the wheel on top, the rest under it */
+@media (max-aspect-ratio: 4/5), (max-width: 620px) and (min-height: 521px) {
+  .gp.lucky { width: 100%; }
+  .gp-wrap > .gp.lucky { height: auto; max-height: calc(var(--vh, 100vh) - 16px); }
+  .lw-body { flex-direction: column; gap: calc(var(--u) * 2); padding: calc(var(--u) * 2); justify-content: flex-start; }
+  .lw-wheel { --size: min(calc(var(--vw, 100vw) * 0.72), calc(var(--vh, 100vh) * 0.4)); }
+  .lw-side { flex: none; width: 100%; max-width: none; }
+  .lw-free { font-size: max(13px, calc(var(--u) * 2.4)); }
+  .lw-spin { font-size: max(18px, calc(var(--u) * 3.6)); }
+  .lw-prizes li { font-size: max(11px, calc(var(--u) * 1.9)); }
+}
+
+/* short screens (a phone on its side): a smaller wheel, tighter side */
+@media (max-height: 520px) and (min-aspect-ratio: 4/5) {
+  .lw-body { padding: 8px 12px; gap: 14px; }
+  .lw-wheel { --size: min(calc(var(--vh, 100vh) * 0.62), calc(var(--vw, 100vw) * 0.38)); }
+  .lw-side { gap: 6px; max-width: none; }
+  .lw-free { font-size: 12px; }
+  .lw-spin { font-size: 18px; padding: 8px 12px; }
+  .lw-prizes { gap: 4px; }
+  .lw-prizes li { font-size: 11px; padding: 3px 6px; }
+  .lw-prizes li i { font-size: 13px; }
+}

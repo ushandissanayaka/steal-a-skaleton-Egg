@@ -1,0 +1,4 @@
+html, body, #root { margin: 0; height: 100%; overflow: hidden; background: #0d1a26; }
+.app, .viewport { position: absolute; inset: 0; }
+.viewport { z-index: 0; }
+.viewport canvas { display: block; }

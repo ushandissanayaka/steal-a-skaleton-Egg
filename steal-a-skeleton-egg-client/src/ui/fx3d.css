@@ -1,0 +1,95 @@
+/* The 3D look: every drawn icon goes through the #fx3d lighting filter (a bevel lit from the top
+   left, an extruded edge and a drop shadow); buttons and cards get a glossy top, a lit rim and a
+   thick raised bottom edge; pet pictures float over a shadow; titles are extruded. Icons are bigger. */
+
+.fx-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* ---------------------------------------------------------------- the icons */
+.hud svg { filter: url(#fx3d); overflow: visible; }
+.popup .price svg, .popup .gift svg, .side-panel svg { filter: url(#fx3d); }
+.hud img { filter: drop-shadow(0 4px 0 rgba(22, 19, 31, 0.55)) drop-shadow(0 8px 6px rgba(0, 0, 0, 0.35)); }
+.hud img.shadow { filter: brightness(0) opacity(0.55) drop-shadow(0 4px 0 rgba(0, 0, 0, 0.4)); }
+
+/* bigger icons */
+.hud-btn { width: 172px; height: 60px; font-size: 27px; }
+.hud-btn svg { width: 40px; height: 36px; }
+.side-btn { width: 74px; height: 74px; }
+.side-btn svg { width: 52px; height: 54px; }
+.slot { width: 66px; height: 66px; }
+.slot img { width: 54px; height: 54px; }
+.slot i { font-size: 34px; }
+.shop-tabs svg { width: 108px; height: 82px; }
+.shop-tabs span { font-size: 25px; }
+.card svg { height: 112px; }
+.card.pass .pass-art svg { height: 140px; }
+.card.potion svg { height: 122px; }
+.card.dumbbell-up svg { height: 130px; }
+.price svg { width: 36px; height: 26px; }
+.card .buy-row .price svg { width: 36px; height: 26px; }
+.gift { flex-basis: 52px; height: 46px; }
+.price { height: 46px; font-size: 24px; }
+.pet-card img { width: 80px; height: 80px; }
+.pet-detail img { width: 150px; height: 150px; }
+.pet-pic img { width: 74px; height: 66px; }
+.unlocked svg, .claim-all svg { width: 44px; height: 48px; }
+.rewards svg { width: 62px; height: 42px; }
+
+/* ---------------------------------------------------------------- raised, glossy buttons */
+.hud-btn, .side-btn, .auto-swing, .slot, .take-btn, .price, .gift, .popup .close, .codes button, .claim-all, .reward-box .claim,
+.zone-claim, .mini, .pet-row button, .equip-best, .side-panel .panel-close {
+  position: relative; overflow: hidden;
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.45), inset 0 -6px 0 rgba(0, 0, 0, 0.22), 0 5px 0 #16131f, 0 9px 10px rgba(0, 0, 0, 0.3);
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+.hud-btn::before, .side-btn::before, .auto-swing::before, .take-btn::before, .price::before, .gift::before, .popup .close::before,
+.codes button::before, .claim-all::before, .reward-box .claim::before, .zone-claim::before, .mini::before, .pet-row button::before,
+.equip-best::before, .side-panel .panel-close::before, .slot::before {
+  content: ''; position: absolute; left: 4%; right: 4%; top: 3px; height: 42%; border-radius: 6px 6px 40% 40% / 6px 6px 14px 14px;
+  background: linear-gradient(rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.08)); pointer-events: none;
+}
+.hud-btn:active, .side-btn:active, .auto-swing:active, .slot:active, .price:active, .gift:active, .popup .close:active, .codes button:active,
+.claim-all:active, .reward-box .claim:active, .zone-claim:active, .mini:active, .pet-row button:active, .equip-best:active, .take-btn:active {
+  transform: translateY(4px);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.35), inset 0 -3px 0 rgba(0, 0, 0, 0.22), 0 1px 0 #16131f, 0 3px 5px rgba(0, 0, 0, 0.3);
+}
+.hud-btn:hover, .side-btn:hover, .price:hover, .equip-best:hover, .pet-card:hover { filter: brightness(1.08); }
+.slot { background: linear-gradient(rgba(70, 76, 90, 0.92), rgba(30, 33, 42, 0.92)); }
+.slot.pet { background: linear-gradient(#7a6ae0, #3a2a8a); }
+/* the slot whose egg (or phone) is in your hands */
+.slot.selected { background: linear-gradient(#ffd23a, #e88a10); outline: 3px solid #ffffff; outline-offset: 2px; transform: translateY(-6px); box-shadow: 0 0 18px rgba(255, 210, 58, 0.85); }
+.slot.pet:not(.selected) { animation: slot-pulse 1.6s ease-in-out infinite; }
+@keyframes slot-pulse { 50% { box-shadow: 0 0 14px rgba(160, 140, 255, 0.9); } }
+
+/* ---------------------------------------------------------------- 3D cards and panels */
+.card, .pet-card, .pet-row, .zone-pic, .pet-detail, .reward-box, .rewards > div, .unlocked {
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.35), inset 0 -5px 0 rgba(0, 0, 0, 0.25), 0 5px 0 #16131f, 0 10px 14px rgba(0, 0, 0, 0.35);
+}
+.card::after, .pet-card::after {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 45%; border-radius: 6px 6px 0 0;
+  background: linear-gradient(rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0)); pointer-events: none;
+}
+.card.codes::after { display: none; }
+.card > *, .pet-card > * { position: relative; z-index: 1; }
+.card .tag { position: absolute; z-index: 2; }
+.pet-card .bang { position: absolute; z-index: 2; }
+.popup, .panel-box {
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.08), 0 8px 0 #16131f, 0 18px 30px rgba(0, 0, 0, 0.45);
+}
+.popup header, .panel-box header { box-shadow: inset 0 4px 0 rgba(255, 255, 255, 0.5), inset 0 -6px 0 rgba(0, 0, 0, 0.18); }
+.popup-body { box-shadow: inset 0 8px 12px rgba(0, 0, 0, 0.45); }
+.pet-detail { background: radial-gradient(circle at 50% 30%, #5e5a6c, #3e3b4a 75%); }
+.pet-detail .shadow-disc { background: radial-gradient(rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0)); }
+
+/* ---------------------------------------------------------------- extruded titles */
+.popup h1 { text-shadow: 0 2px 0 #16131f, 0 4px 0 #16131f, 0 6px 0 #16131f, 0 9px 8px rgba(0, 0, 0, 0.45); }
+.popup h2.sec, .card.dumbbell-up h3, .pass-text b, .zone-toast b, .hud-toast {
+  text-shadow: 0 2px 0 #16131f, 0 4px 0 #16131f, 0 7px 6px rgba(0, 0, 0, 0.45);
+}
+.stat { text-shadow: 0 2px 0 #16131f, 0 4px 0 #16131f, 0 6px 5px rgba(0, 0, 0, 0.4); }
+.stat i { filter: drop-shadow(0 3px 0 #16131f); }
+
+/* keep the corner badges, the rainbow title and the panel's close button as they were */
+.hud-btn { overflow: visible; }
+.hud-btn::before { left: 4px; right: 4px; }
+.side-panel .panel-close { position: absolute; }
+.rainbow { text-shadow: none; filter: drop-shadow(0 2px 0 #16131f) drop-shadow(0 4px 0 #16131f); }

@@ -1,0 +1,143 @@
+/* Every screen, every way up: where the HUD sits and how big the windows are (loaded last of all, so
+   it has the final say). responsive.js measures the screen and sets --ui (the HUD), --pop3 (the
+   chunky windows), --touch (the touch controls), --vw / --vh and the classes .touch / .portrait /
+   .landscape on <html>.
+
+   A computer:          Shop / Index / Trade left, your Speed and cash bottom left, Eggs / Hackers /
+                        Troll / Free Egg right, the day / night time bottom right.
+   A phone upright:     the two button columns higher up, your Speed and cash under the left one, the
+                        day / night time under the right one; the joystick, the hotbar and E / Jump
+                        along the bottom, each in its own space.
+   A phone on its side: the left column from the top with your Speed and cash under it, the right
+                        buttons two by two in the top right corner with the time under them, so the
+                        joystick (bottom left) and E / Jump (bottom right) have their corners free.
+
+   A window that is open over the middle of the screen hides the HUD round it, and is never wider or
+   taller than the screen. */
+
+:root { --pop3: 1; }
+
+/* ================================================================ the chunky windows (Shop, Index, Troll, Free Egg, Trade)
+   laid out at their own width (up to 640px, never wider than the screen), then scaled by --pop3,
+   so they fill a phone's width instead of shrinking to a corner of it */
+.h3-pop-wrap { scale: var(--pop3, 1); max-width: none; }
+.h3-pop {
+  width: min(640px, calc((var(--vw, 100vw) - 34px) / var(--pop3, 1)));
+  max-height: calc((var(--vh, 100vh) - 30px) * 0.92 / var(--pop3, 1));
+}
+.h3-pop.index { width: min(700px, calc((var(--vw, 100vw) - 34px) / var(--pop3, 1))); }
+.h3-pop.troll { width: min(560px, calc((var(--vw, 100vw) - 34px) / var(--pop3, 1))); }
+.h3-pop.freeegg, .h3-pop.trade { width: min(440px, calc((var(--vw, 100vw) - 34px) / var(--pop3, 1))); }
+.h3-pop .h3-body { min-height: 0; flex: 1 1 auto; }
+/* the X stays on the window (not over the screen's edge) */
+.h3-x { right: -10px; top: -10px; }
+
+/* the big .gp windows: never taller or wider than the screen (their own sizes follow --u) */
+.gp-wrap > .gp { max-height: calc(var(--vh, 100vh) - 16px); max-width: calc(var(--vw, 100vw) - 16px); }
+
+/* ================================================================ a window open: the HUD round it steps aside */
+.hud.pop-open :is(.h3-left, .h3-stats, .h3-right, .h3-night, .h3-side, .hud-bottom, .game-title, .hunt-objective, .chased, .day-clock) {
+  visibility: hidden; pointer-events: none;
+}
+
+/* a side panel (Growing Eggs, Active): clear of the right buttons, and the game's name steps aside for it */
+.h3-side { right: calc(var(--edge-r, 12px) + 116px * var(--ui, 1)); }
+.hud.panel-open .game-title { visibility: hidden; }
+
+/* ================================================================ touch screens (phones, tablets) */
+html.touch .h3-slow { display: none; }                      /* the joystick walks slowly when pushed a little */
+html.touch .h3-btn, html.touch .h3-round, html.touch .h3-free { touch-action: manipulation; }
+/* the game's name and the tutorial: may wrap instead of running off a narrow screen */
+html.touch .game-title { white-space: normal; text-align: center; width: max-content; max-width: calc((var(--vw, 100vw) - 24px) / var(--ui, 1)); }
+
+/* ---------------------------------------------------------------- upright */
+html.touch.portrait .h3-left { top: calc(var(--top) + 150px * var(--ui)); }
+html.touch.portrait .h3-right { top: calc(var(--top) + 150px * var(--ui)); }
+/* your Speed and cash: under the left column, clear of the joystick */
+html.touch.portrait .h3-stats { top: calc(var(--top) + 150px * var(--ui) + 214px * var(--ui)); bottom: auto; transform-origin: 0 0; }
+/* the day / night time: under your Speed and cash (the right side is E and Jump lower down) */
+html.touch.portrait .h3-night { top: calc(var(--top) + 150px * var(--ui) + 318px * var(--ui)); bottom: auto; left: var(--edge-l); right: auto; transform-origin: 0 0; }
+/* a side panel (Growing Eggs, Active): across the screen beside the right column; the left column
+   and your stats step aside for it */
+html.touch.portrait .h3-side { top: calc(var(--top) + 150px * var(--ui)); right: calc(var(--edge-r) + 110px * var(--ui)); }
+html.touch.portrait .h3-side-box { width: min(300px, calc((var(--vw, 100vw) - var(--edge-l) - var(--edge-r) - 160px * var(--ui)) / var(--ui))); max-height: calc((var(--vh, 100vh) * 0.5) / var(--ui)); }
+html.touch.portrait .hud.panel-open :is(.h3-left, .h3-stats) { visibility: hidden; pointer-events: none; }
+html.touch.portrait .game-title h1 { font-size: 34px; }
+
+/* ---------------------------------------------------------------- on its side */
+html.touch.landscape .h3-left { top: calc(var(--top) + 6px); gap: 8px; }
+/* your Speed and cash: in one row, just above the joystick */
+html.touch.landscape .h3-stats {
+  top: auto; bottom: calc(var(--edge-b) + 26px + 150px * var(--touch)); flex-direction: row; align-items: center; gap: 10px; transform-origin: 0 100%;
+}
+html.touch.landscape .h3-stats .h3-stat.cash small { display: none; }
+/* the right buttons two by two in the top right corner, under the profile card */
+html.touch.landscape .h3-right {
+  top: calc(var(--top-r) + 52px * var(--ui)); display: grid; grid-template-columns: repeat(2, auto); gap: 4px 10px; justify-items: center; align-items: start;
+}
+html.touch.landscape .h3-night { top: calc(var(--top-r) + 52px * var(--ui) + 196px * var(--ui)); bottom: auto; transform-origin: 100% 0; }
+html.touch.landscape .h3-side { top: calc(var(--top-r) + 52px * var(--ui)); right: calc(var(--edge-r) + 196px * var(--ui)); }
+html.touch.landscape .hud.panel-open .game-title { visibility: hidden; }
+html.touch.landscape .h3-side-box { max-height: calc((var(--vh, 100vh) - var(--top-r) - 52px * var(--ui) - var(--edge-b) - 20px) / var(--ui)); }
+/* the game's name, smaller, so it stays between the left column and the right buttons */
+html.touch.landscape .game-title { max-width: calc((var(--vw, 100vw) - 2 * 190px * var(--ui)) / var(--ui)); }
+html.touch.landscape .game-title h1 { font-size: 34px; }
+
+/* ================================================================ a small computer window (no touch): the same stacking as a phone on its side */
+@media (max-height: 560px) {
+  html:not(.touch) .h3-left { top: calc(var(--top) + 6px); }
+  html:not(.touch) .h3-right { top: calc(var(--top-r) + 52px * var(--ui)); display: grid; grid-template-columns: repeat(2, auto); gap: 4px 10px; justify-items: center; align-items: start; }
+}
+
+/* ================================================================ what the chasing protector shouts (GuardianTalk)
+   a white comic speech bubble under the chase warning; it pops in, then fades when the line is done */
+.guard-say {
+  position: absolute; left: 50%; top: calc(var(--top) + 196px * var(--ui)); translate: -50% 0; scale: var(--ui); transform-origin: 50% 0;
+  z-index: 6; pointer-events: none; display: flex; align-items: center; gap: 10px; width: max-content;
+  max-width: calc((var(--vw, 100vw) - 2 * (var(--edge-l) + 200px * var(--ui))) / var(--ui));
+  padding: 10px 22px 12px 14px; border-radius: 22px; background: #fff; border: 5px solid #16131f;
+  box-shadow: 0 6px 0 #16131f, 0 12px 18px rgba(0, 0, 0, 0.35);
+  font-family: 'Fredoka One', 'Fredoka', 'Segoe UI', sans-serif;
+  animation: guard-say var(--life, 2.5s) ease-out forwards;
+}
+.guard-say::after {   /* the tail, pointing up at the chase warning (the protector is behind you) */
+  content: ''; position: absolute; left: 34px; top: -19px; border: 12px solid transparent; border-bottom: 14px solid #16131f;
+}
+.guard-say i { font-style: normal; font-size: 28px; line-height: 1; }
+.guard-say b { font-size: 26px; font-weight: 400; color: #16131f; line-height: 1.15; }
+.guard-say.loud b { color: #e8282e; }
+.guard-say.robot { background: #e6fff0; }
+.guard-say.robot b { color: #0a8a3a; letter-spacing: 0.04em; }
+@keyframes guard-say {
+  0% { transform: scale(0.4) rotate(-4deg); opacity: 0; }
+  8% { transform: scale(1.12) rotate(2deg); opacity: 1; }
+  14% { transform: scale(1) rotate(0); }
+  86% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-6px); }
+}
+/* upright phones: lower down, between the button columns and the hotbar, as wide as the screen allows */
+html.touch.portrait .guard-say { top: 58%; max-width: calc((var(--vw, 100vw) - 24px) / var(--ui)); }
+/* and the chase warning just over it, wrapped to the screen's width instead of running off it */
+html.touch.portrait .chased { top: 66%; font-size: 17px; white-space: normal; text-align: center; width: max-content; max-width: calc((var(--vw, 100vw) - 24px) / var(--ui)); }
+.chased { max-width: calc((var(--vw, 100vw) - 24px) / var(--ui)); white-space: normal; text-align: center; }
+.hud.pop-open .guard-say { visibility: hidden; }
+
+/* the Achievements window fits the screen like the others */
+.h3-pop.ach { width: min(560px, calc((var(--vw, 100vw) - 34px) / var(--pop3, 1))); }
+.h3-pop.ach .h3-ach-list { max-height: calc(var(--vh, 100vh) * 0.52 / var(--pop3, 1)); }
+html.touch .fps-box { bottom: auto; top: calc(var(--top, 10px) + 2px); }
+
+/* four side buttons (Shop, Index, Trade, Awards): a little shorter on an upright phone, and two by two
+   on a phone on its side, so they stay clear of your stats and the joystick */
+html.touch.portrait .h3-left { gap: 8px; }
+html.touch.portrait .h3-btn { height: 42px; font-size: 19px; }
+html.touch.landscape .h3-left { display: grid; grid-template-columns: repeat(2, auto); gap: 8px; align-items: start; }
+html.touch.landscape .h3-left .h3-slow { grid-column: 1 / -1; }
+html.touch.landscape .h3-btn { width: 136px; height: 44px; font-size: 18px; }
+@media (max-height: 560px) {
+  html:not(.touch) .h3-left { display: grid; grid-template-columns: repeat(2, auto); gap: 8px; align-items: start; }
+  html:not(.touch) .h3-left .h3-slow { grid-column: 1 / -1; }
+}
+/* the side buttons two by two are wider: the game's name keeps clear of them */
+html.touch.landscape .game-title { max-width: calc((var(--vw, 100vw) - 2 * 300px * var(--ui)) / var(--ui)); }
+html.touch.landscape .game-title h1 { font-size: 30px; }

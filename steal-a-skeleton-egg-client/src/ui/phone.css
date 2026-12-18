@@ -1,0 +1,53 @@
+/* "Play on Phone" (PhonePlay.jsx): the button at the bottom and the big phone over the screen */
+.phone-btn {
+  position: fixed; left: 50%; bottom: 128px; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 22px 10px 12px; border-radius: 16px;
+  font: 800 20px Fredoka, sans-serif; color: #fff;
+  background: linear-gradient(#8a4aff, #5a1ad8); border: 3px solid #1a0a3a;
+  box-shadow: 0 4px 0 #1a0a3a, 0 0 18px rgba(160, 90, 255, 0.6);
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.5);
+  cursor: pointer; pointer-events: auto; z-index: 40;
+}
+.phone-btn:active { transform: translateX(-50%) translateY(3px); box-shadow: 0 1px 0 #1a0a3a; }
+.phone-btn.exit { background: linear-gradient(#ff5a7a, #c81a4a); }
+.phone-btn-icon {
+  display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px;
+  background: #2a0a5a; font-size: 24px;
+}
+.phone-wrap {
+  position: fixed; inset: 0; display: grid; place-items: center;
+  pointer-events: none; z-index: 39;
+}
+.phone-body {
+  position: relative; pointer-events: auto;
+  height: min(76vh, 640px); aspect-ratio: 300 / 600;
+  padding: 3.2% 3.2% 5%; border-radius: 34px;
+  background: #121018; border: 3px solid #3a3446;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6), inset 0 0 0 2px #26222e;
+  animation: phone-in 0.25s ease-out;
+}
+@keyframes phone-in { from { transform: translateY(40px) scale(0.9); opacity: 0; } }
+.phone-notch {
+  position: absolute; left: 50%; top: 1.4%; transform: translateX(-50%);
+  width: 30%; height: 1.6%; border-radius: 10px; background: #000; z-index: 2;
+}
+.phone-screen { position: relative; width: 100%; height: 100%; border-radius: 22px; overflow: hidden; background: #000; }
+.phone-game { position: relative; width: 100%; height: 100%; }
+.phone-game canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+.phone-icon {
+  position: absolute; background: transparent; border: none; border-radius: 22%; cursor: pointer;
+}
+.phone-icon:hover { background: rgba(255, 255, 255, 0.12); }
+.phone-back {
+  position: absolute; left: 8px; top: 8px; padding: 4px 10px; border-radius: 10px;
+  font: 800 14px Fredoka, sans-serif; color: #fff; background: rgba(0, 0, 0, 0.45);
+  border: 2px solid rgba(255, 255, 255, 0.4); cursor: pointer;
+}
+.phone-pop {
+  position: absolute; right: -10px; top: 30%;
+  font: 800 26px Fredoka, sans-serif; color: #5ad8ff;
+  text-shadow: 0 2px 0 #000, 0 0 8px #000;
+  animation: phone-pop 0.9s ease-out forwards; pointer-events: none;
+}
+@keyframes phone-pop { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-60px); opacity: 0; } }

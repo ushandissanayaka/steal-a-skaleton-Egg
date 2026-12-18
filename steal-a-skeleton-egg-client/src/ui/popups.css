@@ -1,0 +1,236 @@
+/* The Shop, the Pet Index and the side panels, styled like the reference game's: thick dark outlines,
+   glossy title bars, a dark dotted body, bright cards and chunky outlined text. */
+
+.popup-wrap { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 14px; pointer-events: auto; z-index: 10; }
+.popup {
+  position: relative; display: flex; flex-direction: column; width: min(820px, 76vw); height: min(560px, 82vh);
+  border: 4px solid #16131f; border-radius: 14px; overflow: hidden; background: #24212e; box-shadow: 0 8px 0 rgba(0, 0, 0, 0.35);
+  font-family: 'Fredoka', 'Segoe UI', sans-serif; color: #fff;
+}
+.popup.index { width: min(980px, 86vw); }
+.popup header { position: relative; display: flex; align-items: center; justify-content: space-between; padding: 6px 12px 6px 22px; border-bottom: 4px solid #16131f; overflow: hidden; }
+.popup header::after { content: ''; position: absolute; left: 52%; top: -20px; width: 90px; height: 120px; background: linear-gradient(90deg, rgba(255,255,255,0.35) 0 30%, transparent 30% 55%, rgba(255,255,255,0.25) 55% 75%, transparent 75%); transform: skewX(-20deg); pointer-events: none; }
+.popup header.green { background: linear-gradient(#a8ff7a, #4fd83a); }
+.popup header.blue { background: linear-gradient(#9ae8ff, #3ab0f0); }
+.popup h1 { margin: 0; font-size: 40px; font-weight: 700; -webkit-text-stroke: 3px #16131f; paint-order: stroke fill; text-shadow: 0 3px 0 #16131f; }
+.popup .close {
+  width: 56px; height: 50px; border-radius: 8px; border: 4px solid #16131f; background: linear-gradient(#ff5a4a, #d61e1e); color: #fff;
+  font-size: 36px; font-weight: 900; line-height: 1; cursor: pointer; box-shadow: inset 0 -4px 0 rgba(0,0,0,0.2); -webkit-text-stroke: 2px #16131f;
+}
+.popup-body {
+  flex: 1; overflow-y: auto; padding: 10px 18px 18px; scrollbar-width: thin; scrollbar-color: #4a8a4a transparent;
+  background-color: #24212e; background-image: radial-gradient(#2e2b3a 2px, transparent 2.5px); background-size: 16px 12px;
+}
+.popup h2.sec { margin: 8px 0 10px; text-align: center; font-size: 30px; -webkit-text-stroke: 2px #16131f; paint-order: stroke fill; }
+.sec.green { color: #8cff5a; } .sec.blue { color: #5ad0ff; } .sec.red { color: #ff6a5a; } .sec.gold { color: #ffc23a; }
+.popup .note { margin: -6px 0 8px; text-align: center; font-size: 15px; font-weight: 700; color: #c8c4d8; }
+
+/* outlined text everywhere inside */
+.popup b, .popup span, .popup em, .popup button, .popup p, .popup i, .side-panel b, .side-panel span, .side-panel button, .side-panel small, .side-panel p, .shop-tabs span {
+  -webkit-text-stroke: 1.6px #16131f; paint-order: stroke fill; font-style: normal;
+}
+.popup em { color: #8cff5a; font-style: normal; }
+
+.grid { display: grid; gap: 12px; margin-bottom: 12px; }
+.grid.two { grid-template-columns: 1fr 1fr; }
+.grid.three { grid-template-columns: repeat(3, 1fr); }
+.grid.money .wide { grid-column: span 1; }
+.grid.money { grid-template-columns: repeat(6, 1fr); }
+.grid.money .card { grid-column: span 2; }
+.grid.money .card.wide { grid-column: span 3; }
+
+.card { position: relative; border: 4px solid #16131f; border-radius: 10px; padding: 8px; overflow: visible; display: flex; flex-direction: column; align-items: center; }
+.card.blue { background: radial-gradient(circle at 50% 35%, #8ad8ff, #2f86e0 75%); }
+.card.green { background: radial-gradient(circle at 50% 35%, #a8f07a, #3fae3a 75%); }
+.card.red { background: radial-gradient(circle at 50% 35%, #ff9a8a, #d0282a 75%); }
+.card svg { width: 100%; height: 96px; }
+.card .art-x2, .art-x2 { font: 900 40px 'Fredoka', sans-serif; fill: #fff; stroke: #16131f; stroke-width: 5px; paint-order: stroke fill; }
+
+.card.pass { display: grid; grid-template-columns: 44% 1fr; grid-template-rows: 1fr auto; align-items: center; min-height: 170px; }
+.card.pass .pass-art svg { height: 120px; }
+.pass-text { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.pass-text b { font-size: 34px; }
+.pass-text span { font-size: 20px; font-weight: 700; }
+.card.pass .buy-row { grid-column: 1 / 3; }
+
+.buy-row { display: flex; gap: 8px; width: 100%; margin-top: 4px; }
+.buy-row.center { justify-content: center; }
+.price {
+  flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; height: 42px; padding: 0 12px; border: 3px solid #16131f; border-radius: 7px;
+  background: linear-gradient(#7ef25a, #3fbf2a); color: #fff; font-size: 22px; font-weight: 700; cursor: pointer; box-shadow: inset 0 -4px 0 rgba(0,0,0,0.18);
+}
+.price svg { width: 30px; height: 22px; }
+.price.poor { filter: saturate(0.55) brightness(0.85); }
+.price.owned { background: linear-gradient(#ffd23a, #e8a01a); cursor: default; }
+.buy-row.center .price { flex: 0 0 auto; min-width: 140px; background: linear-gradient(#c86aff, #8a2ae8); }
+.gift { flex: 0 0 46px; height: 42px; border: 3px solid #16131f; border-radius: 7px; background: linear-gradient(#ff8ae8, #c83ab8); cursor: pointer; padding: 3px; }
+.gift svg { width: 100%; height: 100%; }
+
+.card.dumbbell-up { background: linear-gradient(#bfeaff, #5ab8f0); margin-bottom: 18px; }
+.card.dumbbell-up h3 { margin: 0; font-size: 34px; -webkit-text-stroke: 2.5px #16131f; paint-order: stroke fill; }
+.card.dumbbell-up p { margin: 0; font-size: 20px; font-weight: 700; }
+.card.dumbbell-up svg { height: 110px; }
+.rainbow { background: linear-gradient(90deg, #8cff5a, #5ad0ff, #a86aff, #5ad0ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+.card.pack .amount, .card.potion .amount { font-size: 21px; white-space: nowrap; margin-top: -4px; }
+.card.pack .amount em, .card.potion .amount em { color: #8cff5a; }
+.card .tag { position: absolute; top: -16px; left: 50%; transform: translateX(-50%); font-size: 16px; font-weight: 800; color: #8cff5a; white-space: nowrap; }
+.card .tag.gold { color: #ffd23a; }
+.card.potion .lasts { font-size: 15px; font-weight: 700; }
+.card.potion .lasts em { color: #ffc23a; }
+.card.potion svg { height: 104px; }
+
+.card.codes { background: #1c1a24; padding: 16px; }
+.codes form { display: flex; gap: 14px; width: 100%; }
+.codes input {
+  flex: 1; height: 54px; border-radius: 6px; border: 0; padding: 0 16px; font: 700 28px 'Fredoka', sans-serif; text-align: center; color: #16131f; background: #f4f4fa; text-transform: uppercase;
+}
+.codes input::placeholder { color: #a8a8b4; }
+.codes button { height: 54px; padding: 0 24px; border: 0; border-radius: 6px; background: linear-gradient(#7ef25a, #3fbf2a); color: #fff; font-size: 30px; font-weight: 800; cursor: pointer; }
+.codes p { margin: 10px 0 0; font-size: 20px; font-weight: 700; color: #c8c4d8; }
+
+/* the tabs down the side of the Shop */
+.shop-tabs { display: flex; flex-direction: column; gap: 14px; }
+.shop-tabs button { display: flex; flex-direction: column; align-items: center; background: none; border: 0; cursor: pointer; color: #fff; }
+.shop-tabs svg { width: 82px; height: 62px; filter: drop-shadow(0 3px 0 rgba(0,0,0,0.3)); }
+.shop-tabs span { font-size: 22px; font-weight: 800; margin-top: -4px; }
+.shop-tabs button:hover svg { transform: scale(1.08); }
+
+/* ---------------------------------------------------------------- the Pet Index */
+.index-layout { flex: 1; display: grid; grid-template-columns: 1fr 300px; gap: 12px; padding: 12px; min-height: 0; background: #24212e; }
+.index-main { display: flex; flex-direction: column; min-height: 0; gap: 8px; }
+.unlocked { display: flex; align-items: center; gap: 12px; padding: 4px 10px; border-radius: 8px; background: #16131f; }
+.unlocked svg { width: 40px; height: 44px; }
+.unlocked b { flex: 1; text-align: center; font-size: 28px; }
+.popup-body.zones { padding: 8px; border-radius: 8px; background-color: #1a1822; }
+.zone-row { display: grid; grid-template-columns: 150px 1fr; gap: 8px; margin-bottom: 14px; }
+.zone-pic { position: relative; border: 4px solid #6af04a; border-radius: 8px; overflow: hidden; min-height: 200px; display: flex; flex-direction: column; align-items: center; }
+.zone-pic b { margin-top: 8px; font-size: 26px; }
+.zone-pic span { margin-top: auto; margin-bottom: 14px; font-size: 64px; -webkit-text-stroke: 0; }
+.zone-pets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; align-content: start; }
+.pet-card { position: relative; height: 104px; border: 3px solid #16131f; border-radius: 6px; cursor: pointer; display: flex; flex-direction: column; align-items: center; padding: 2px; color: #fff; }
+.pet-card b { font-size: 17px; }
+.pet-card img { width: 72px; height: 72px; object-fit: contain; }
+.pet-card.sel { outline: 3px solid #fff; outline-offset: -6px; }
+.pet-card .bang { position: absolute; right: -10px; top: -10px; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: #e8312b; border: 3px solid #fff; color: #fff; font-size: 18px; font-weight: 900; }
+.pet-card.common { background: linear-gradient(#e8e8ee, #a8a8b4); }
+.pet-card.uncommon { background: linear-gradient(#8af06a, #3fae3a); }
+.pet-card.rare { background: linear-gradient(#7ac8ff, #2f6ae8); }
+.pet-card.epic { background: linear-gradient(#c89aff, #8a4ae8); }
+.pet-card.legendary { background: linear-gradient(#ffe07a, #e8a01a); }
+.pet-card.mythic { background: linear-gradient(#ff8a8a, #d0282a); }
+img.shadow { filter: brightness(0) opacity(0.55); }
+.zone-bar { position: relative; grid-column: span 3; height: 34px; border-radius: 6px; background: #16131f; overflow: hidden; display: flex; align-items: center; }
+.zone-bar .fill { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(#7ef25a, #3fbf2a); }
+.zone-bar span { position: relative; padding: 0 10px; font-size: 16px; font-weight: 700; white-space: nowrap; }
+.zone-claim { height: 34px; border: 3px solid #16131f; border-radius: 6px; background: linear-gradient(#7ef25a, #3fbf2a); color: #fff; font-size: 16px; font-weight: 800; cursor: pointer; }
+.zone-claim.locked { background: #3a3744; cursor: default; }
+
+.index-side { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.claim-all { display: flex; align-items: center; gap: 8px; height: 50px; border: 3px solid #16131f; border-radius: 8px; background: linear-gradient(#7ad8ff, #2f8ae8); color: #fff; font-size: 20px; font-weight: 800; cursor: pointer; }
+.claim-all svg { width: 34px; height: 38px; }
+.claim-all:disabled { filter: grayscale(0.7); cursor: default; }
+.pet-detail { flex: 1; border-radius: 10px; background: #4a4756; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px; text-align: center; }
+.pet-detail img { width: 130px; height: 130px; object-fit: contain; }
+.pet-detail .shadow-disc { width: 160px; height: 14px; border-radius: 50%; background: #3a3744; margin: -6px 0 6px; }
+.pet-detail b { font-size: 28px; }
+.pet-detail .rarity { font-size: 22px; font-weight: 700; }
+.rarity.common { color: #d7dde3; } .rarity.uncommon { color: #5ff04a; } .rarity.rare { color: #3fb6ff; } .rarity.epic { color: #c45cff; } .rarity.legendary { color: #ffb21f; } .rarity.mythic { color: #ff3f6c; }
+.pet-detail .big { font-size: 18px; font-weight: 700; color: #ffc23a; }
+.pet-detail .small { font-size: 18px; font-weight: 700; color: #5ad0ff; }
+.reward-box { border: 4px solid #3fae3a; border-radius: 10px; background: #1c2a1e; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.reward-box > b { font-size: 20px; }
+.rewards { display: flex; gap: 10px; justify-content: center; }
+.rewards > div { width: 100px; height: 82px; border-radius: 8px; background: #16131f; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.rewards svg { width: 54px; height: 36px; }
+.rewards span { font-size: 18px; font-weight: 700; }
+.reward-box .claim { height: 56px; border: 3px solid #16131f; border-radius: 6px; background: linear-gradient(#7ef25a, #3fbf2a); color: #fff; font-size: 34px; font-weight: 900; cursor: pointer; }
+.reward-box .claim:disabled { background: #3a3744; cursor: default; }
+
+/* ---------------------------------------------------------------- the side panels */
+.side-panel { position: absolute; right: 86px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: flex-end; gap: 10px; pointer-events: auto; z-index: 8; font-family: 'Fredoka', 'Segoe UI', sans-serif; color: #fff; }
+.side-panel .panel-close {
+  position: absolute; left: -76px; top: 50%; transform: translateY(-50%); width: 64px; height: 64px; border: 4px solid #16131f; border-radius: 8px;
+  background: linear-gradient(#ff5a4a, #d61e1e); color: #fff; font-size: 48px; font-weight: 900; line-height: 1; cursor: pointer;
+}
+.panel-box { width: 380px; border: 4px solid #16131f; border-radius: 12px; overflow: hidden; background: #24212e; }
+.panel-box header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; background: linear-gradient(#ffd27a, #f0a02a); border-bottom: 4px solid #16131f; }
+.panel-box header b { font-size: 28px; }
+.mini { height: 40px; padding: 0 12px; border: 3px solid #16131f; border-radius: 7px; background: linear-gradient(#ffd27a, #e8961a); color: #fff; font-size: 20px; font-weight: 800; cursor: pointer; }
+.mini.grey { background: linear-gradient(#e8e8ee, #9a9aa8); font-size: 17px; }
+.panel-body { height: 380px; overflow-y: auto; padding: 8px; background-color: #24212e; background-image: radial-gradient(#2e2b3a 2px, transparent 2.5px); background-size: 16px 12px; }
+.panel-body.wood { background: repeating-linear-gradient(45deg, #c8925a 0 6px, #b88250 6px 12px); }
+.panel-body .empty { margin-top: 140px; text-align: center; font-size: 18px; font-weight: 700; }
+.pet-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; padding: 6px; border: 3px solid #16131f; border-radius: 8px; background: rgba(232, 196, 150, 0.9); }
+.pet-pic { position: relative; width: 66px; height: 60px; }
+.pet-pic img { width: 66px; height: 60px; object-fit: contain; }
+.pet-pic small { position: absolute; left: 0; bottom: -2px; font-size: 13px; font-weight: 800; color: #ffd23a; }
+.pet-info { flex: 1; display: flex; flex-direction: column; }
+.pet-info b { font-size: 22px; }
+.pet-info span { font-size: 17px; font-weight: 700; color: #5ff04a; }
+.pet-row button { height: 46px; padding: 0 12px; border: 3px solid #16131f; border-radius: 7px; color: #fff; font-size: 20px; font-weight: 800; cursor: pointer; }
+.pet-row .unequip { background: linear-gradient(#ff5a4a, #c81e2a); }
+.pet-row .equip { background: linear-gradient(#7ef25a, #3fbf2a); }
+.divider { margin: 6px 0; text-align: center; font-size: 16px; font-weight: 800; color: #fff; -webkit-text-stroke: 1.4px #16131f; paint-order: stroke fill; }
+.equip-best { height: 62px; padding: 0 30px; border: 4px solid #16131f; border-radius: 10px; background: linear-gradient(#7ef25a, #3fbf2a); color: #fff; font-size: 34px; font-weight: 800; cursor: pointer; }
+
+/* hotbar pet thumbnails and the right-hand buttons */
+.slot img { width: 44px; height: 44px; object-fit: contain; }
+.side-btn svg { width: 38px; height: 40px; }
+.hud-btn svg { width: 30px; height: 26px; }
+/* keep the small icons in the buttons their own size, whatever the card's art size is */
+.card .buy-row .gift svg { width: 100%; height: 100%; }
+.card .buy-row .price svg { width: 30px; height: 22px; }
+
+/* ---------------------------------------------------------------- Offline Cash */
+.popup.offline { width: min(620px, 86vw); height: auto; background: rgba(24, 22, 32, 0.82); }
+.popup.offline header { padding: 10px 26px; }
+.offline-body { position: relative; display: flex; flex-direction: column; align-items: center; padding: 14px 22px 22px; overflow: hidden;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.05) 2px, transparent 2.5px); background-size: 16px 12px; }
+.offline-body .rays { position: absolute; left: 50%; top: 52%; width: 760px; height: 760px; transform: translate(-50%, -50%);
+  background: repeating-conic-gradient(rgba(255, 255, 255, 0.10) 0 9deg, transparent 9deg 22deg); animation: rays 18s linear infinite; pointer-events: none; }
+@keyframes rays { to { transform: translate(-50%, -50%) rotate(360deg); } }
+.offline-body .earned { position: relative; font-size: 40px; font-style: italic; font-weight: 800; color: #fff; }
+.cash-pile { position: relative; width: 340px; height: 210px; display: grid; place-items: center; }
+.cash-pile svg { position: absolute; inset: 0; width: 100%; height: 100%; filter: url(#fx3d); }
+.cash-pile .amount { position: relative; font-size: 78px; font-weight: 900; color: #6cf24a; -webkit-text-stroke: 4px #16131f !important;
+  text-shadow: 0 3px 0 #16131f, 0 6px 0 #16131f, 0 10px 10px rgba(0, 0, 0, 0.5); }
+.offline-buttons { position: relative; display: flex; gap: 18px; width: 100%; margin-top: 12px; }
+.offline-buttons button { flex: 1; height: 86px; border: 4px solid #16131f; border-radius: 6px; color: #fff; font-size: 44px; font-weight: 900; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 12px; position: relative; overflow: visible;
+  background-image: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.08) 0 2px, transparent 2px 16px), repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.08) 0 2px, transparent 2px 16px); }
+.claim-btn { background-color: #8ce02a; }
+.double-btn { background-color: #b02ae0; }
+.double-btn svg { width: 44px; height: 44px; }
+.double-btn em { position: absolute; right: -10px; top: -26px; font-size: 40px; font-weight: 900; font-style: italic; color: #ff4ae0; -webkit-text-stroke: 2px #16131f !important; transform: rotate(-8deg); }
+
+/* ---------------------------------------------------------------- Playtime Gifts */
+.playtime { position: relative; width: min(660px, 90vw); padding: 50px 28px 18px; border: 6px solid #1c2a36; border-radius: 34px; background: #fff;
+  box-shadow: 0 8px 0 #16131f, 0 18px 30px rgba(0, 0, 0, 0.45); font-family: 'Fredoka', 'Segoe UI', sans-serif; display: flex; flex-direction: column; align-items: center; }
+.playtime h1 { position: absolute; left: 14px; top: -34px; margin: 0; font-size: 54px; font-weight: 800; color: #fff; -webkit-text-stroke: 5px #1c2a36; paint-order: stroke fill; text-shadow: 0 4px 0 #1c2a36; }
+.round-close { position: absolute; right: -20px; top: -26px; width: 70px; height: 70px; border-radius: 50%; border: 5px solid #1c2a36; background: radial-gradient(circle at 40% 35%, #ff6a5a, #d81e2a);
+  color: #fff; font-size: 40px; font-weight: 900; cursor: pointer; -webkit-text-stroke: 2px #1c2a36; paint-order: stroke fill; box-shadow: 0 4px 0 #1c2a36; }
+.pt-sub { font-size: 28px; font-weight: 800; color: #ffd23a; -webkit-text-stroke: 2px #1c2a36; paint-order: stroke fill; }
+.pt-count { margin-top: 2px; font-size: 20px; font-weight: 800; color: #4cc63a; -webkit-text-stroke: 1px #1c2a36; paint-order: stroke fill; }
+.pt-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 22px; margin: 14px 0 8px; }
+.pt-gift { position: relative; display: flex; flex-direction: column; align-items: center; background: none; border: 0; cursor: default; padding: 0; }
+.pt-gift .gift-box { width: 92px; height: 86px; filter: url(#fx3d); }
+.pt-gift .pt-time { position: absolute; top: 42px; left: 50%; transform: translateX(-50%); font-style: normal; font-size: 24px; font-weight: 800; color: #fff; white-space: nowrap;
+  -webkit-text-stroke: 3px #1c2a36; paint-order: stroke fill; }
+.pt-gift em { font-style: normal; font-size: 22px; font-weight: 800; color: #4cc63a; -webkit-text-stroke: 2px #1c2a36; paint-order: stroke fill; }
+.pt-gift .spark { position: absolute; width: 14px; height: 14px; }
+.pt-gift .sp1 { position: absolute; left: -2px; top: 6px; } .pt-gift .sp2 { position: absolute; right: -2px; top: 6px; }
+.pt-gift.ready { cursor: pointer; animation: gift-bounce 0.9s ease-in-out infinite; }
+.pt-gift.ready .pt-time { color: #8cff5a; }
+.pt-gift.done { opacity: 0.55; }
+.pt-gift.done .pt-time { color: #8cff5a; font-size: 34px; }
+@keyframes gift-bounce { 50% { transform: translateY(-6px) scale(1.05); } }
+.pt-reset { margin: 6px 0 0; font-size: 17px; font-weight: 800; color: #b06aff; -webkit-text-stroke: 1px #3a1a6a; paint-order: stroke fill; text-align: center; }
+
+/* the gift button on the right */
+.side-btn.gifts { position: relative; background: linear-gradient(#ff8ad0, #e8389a); overflow: visible; }
+.side-btn.gifts .gift-box { width: 54px; height: 50px; }
+.side-btn.gifts small { position: absolute; left: 50%; bottom: -26px; transform: translateX(-50%); font-size: 20px; font-weight: 800; color: #fff; white-space: nowrap;
+  -webkit-text-stroke: 1.8px #16131f; paint-order: stroke fill; }
+.side-btn.gifts small.ready { color: #8cff5a; }
+.hud-right { gap: 14px; }

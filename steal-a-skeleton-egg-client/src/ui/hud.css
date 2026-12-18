@@ -1,0 +1,267 @@
+.hud { position: absolute; inset: 0; pointer-events: none; z-index: 3; font-family: 'Fredoka', 'Segoe UI', sans-serif; color: #fff; user-select: none; }
+.hud button { pointer-events: auto; cursor: pointer; font-family: inherit; }
+.hud i { font-style: normal; }
+
+/* outlined game text */
+.hud-btn, .slow-mode, .stat, .friend-boost, .auto-swing, .zone-toast b, .zone-toast small, .zone-toast span, .slot small, .slot sup {
+  -webkit-text-stroke: 1.6px #16131f; paint-order: stroke fill; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+}
+
+/* ---------------------------------------------------------------- left buttons */
+.hud-left { position: absolute; left: 10px; top: 38%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 10px; }
+.hud-btn {
+  position: relative; display: flex; align-items: center; gap: 10px; width: 150px; height: 50px; padding: 0 14px;
+  border: 3px solid #16131f; border-radius: 8px; font-size: 24px; font-weight: 700; color: #fff; box-shadow: 0 4px 0 #16131f, inset 0 -6px 0 rgba(0, 0, 0, 0.18);
+}
+.hud-btn i { font-size: 24px; filter: drop-shadow(0 2px 0 #16131f); }
+.hud-btn em {
+  position: absolute; right: -10px; top: -10px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%;
+  background: #e8312b; border: 2px solid #fff; font-size: 14px; font-style: normal; -webkit-text-stroke: 0;
+}
+.hud-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #16131f; }
+.hud-btn.shop { background: linear-gradient(#7ef25a, #3fbf2a); }
+.hud-btn.index { background: linear-gradient(#5fd0ff, #1f8fe0); }
+.slow-mode { display: flex; align-items: center; gap: 8px; background: none; border: 0; padding: 0; font-size: 17px; font-weight: 700; color: #fff; }
+.slow-mode .switch { width: 54px; height: 26px; border-radius: 6px; background: #7a1b1b; border: 2px solid #16131f; position: relative; }
+.slow-mode .switch span { position: absolute; left: 2px; top: 2px; width: 22px; height: 18px; border-radius: 4px; background: #e8312b; transition: left 0.15s; }
+.slow-mode.on .switch { background: #1f6e1b; }
+.slow-mode.on .switch span { left: 28px; background: #5ff04a; }
+
+/* ---------------------------------------------------------------- right buttons */
+.hud-right { position: absolute; right: 10px; top: 40%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 10px; }
+.side-btn { width: 54px; height: 54px; border-radius: 8px; border: 3px solid #16131f; font-size: 28px; box-shadow: 0 4px 0 #16131f; }
+.side-btn.pets { background: linear-gradient(#ffb64a, #e8831e); }
+
+/* ---------------------------------------------------------------- stats */
+.hud-stats { position: absolute; left: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 2px; }
+.stat { display: flex; align-items: center; gap: 8px; font-size: 30px; font-weight: 700; }
+.stat i { font-size: 30px; }
+.stat small { font-size: 24px; }
+.stat.strength { color: #8cff5a; }
+.stat.cash { color: #b6ff7a; }
+.friend-boost { font-size: 15px; font-weight: 700; }
+
+/* ---------------------------------------------------------------- bottom middle */
+.hud-bottom { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.auto-swing {
+  display: flex; align-items: center; gap: 10px; height: 50px; padding: 0 26px; border-radius: 6px; border: 3px solid #16131f;
+  background: linear-gradient(#ff4a4a, #c81e2a); font-size: 24px; font-weight: 700; color: #fff; box-shadow: 0 4px 0 #16131f, inset 0 0 0 3px rgba(255, 255, 255, 0.35);
+}
+.auto-swing.on { background: linear-gradient(#5ff04a, #2fa61e); }
+.hotbar { display: flex; gap: 6px; }
+.slot {
+  position: relative; width: 56px; height: 56px; border-radius: 6px; border: 3px solid #16131f; background: rgba(40, 44, 52, 0.85);
+  display: grid; place-items: center; font-size: 28px; color: #fff; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.18);
+}
+.slot sup { position: absolute; left: 4px; top: 2px; font-size: 13px; font-weight: 700; }
+.slot small { position: absolute; bottom: 1px; right: 4px; font-size: 11px; font-weight: 700; }
+
+/* ---------------------------------------------------------------- zone name */
+.zone-toast {
+  position: absolute; left: 50%; top: 14%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center;
+  animation: zone-in 0.5s ease-out, zone-out 0.6s ease-in 2.9s forwards;
+}
+.zone-toast small { font-size: 22px; font-weight: 700; color: #fff; }
+.zone-toast b { font-family: 'Luckiest Guy', 'Fredoka', sans-serif; font-weight: 400; font-size: 64px; color: #8cff5a; letter-spacing: 2px; -webkit-text-stroke: 3px #16131f; }
+.zone-toast span { font-size: 22px; font-weight: 700; color: #fff; }
+@keyframes zone-in { from { opacity: 0; transform: translate(-50%, -20px) scale(0.9); } }
+@keyframes zone-out { to { opacity: 0; transform: translate(-50%, -10px); } }
+
+@media (max-width: 760px) {
+  .hud-btn { width: 116px; height: 40px; font-size: 18px; }
+  .stat { font-size: 22px; }
+}
+
+/* the window an upgrade board opens */
+.upgrade-panel {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  pointer-events: auto; width: min(360px, 86vw); padding: 22px 22px 18px;
+  background: linear-gradient(#2a4fc9, #1b2f8a); border: 5px solid #ffc928; border-radius: 18px;
+  box-shadow: 0 10px 0 #0e1a55, 0 16px 40px rgba(0,0,0,.45); text-align: center; color: #fff;
+  font-family: "Fredoka", "Nunito", sans-serif; animation: upgrade-pop .18s ease-out;
+}
+@keyframes upgrade-pop { from { transform: translate(-50%, -50%) scale(.8); opacity: 0; } }
+.upgrade-panel h2 { margin: 0 0 10px; font-family: "Luckiest Guy", "Fredoka", sans-serif; font-weight: 400; font-size: 30px; letter-spacing: 1px; -webkit-text-stroke: 1.5px #0a1440; }
+.upgrade-panel .levels { display: flex; justify-content: center; align-items: center; gap: 12px; font-weight: 700; font-size: 20px; }
+.upgrade-panel .levels .next { color: #b6ff4a; }
+.upgrade-panel p { margin: 10px 0 16px; font-weight: 600; color: #d9e4ff; }
+.upgrade-panel .buy {
+  font: inherit; font-weight: 700; font-size: 22px; color: #fff; cursor: pointer; padding: 10px 28px;
+  background: linear-gradient(#5ff04a, #2fb52a); border: 3px solid #1a6b16; border-radius: 12px;
+  box-shadow: 0 5px 0 #1a6b16; text-shadow: 0 2px 0 #1a6b16;
+}
+.upgrade-panel .buy:active { transform: translateY(3px); box-shadow: 0 2px 0 #1a6b16; }
+.upgrade-panel .close {
+  position: absolute; top: -14px; right: -14px; width: 38px; height: 38px; border-radius: 50%;
+  background: #e8322e; border: 3px solid #fff; color: #fff; font-weight: 700; cursor: pointer;
+}
+.upgrade-panel .error { margin-top: 10px; color: #ff8a8a; font-weight: 700; }
+
+/* ---------------------------------------------------------------- stealing boxes */
+.hunt-objective {
+  position: absolute; left: 50%; top: 10px; transform: translateX(-50%); padding: 6px 22px; border-radius: 8px;
+  background: linear-gradient(90deg, rgba(20, 18, 30, 0), rgba(20, 18, 30, 0.75) 15%, rgba(20, 18, 30, 0.75) 85%, rgba(20, 18, 30, 0));
+  font-size: 22px; font-weight: 700; white-space: nowrap; -webkit-text-stroke: 1.4px #16131f; paint-order: stroke fill;
+}
+.chased {
+  position: absolute; left: 50%; top: 58px; transform: translateX(-50%); font-size: 26px; font-weight: 700; color: #ff4a3a;
+  -webkit-text-stroke: 2px #16131f; paint-order: stroke fill; animation: chased 0.6s ease-in-out infinite alternate;
+}
+@keyframes chased { to { transform: translateX(-50%) scale(1.08); color: #ffd23a; } }
+.hud-toast {
+  position: absolute; left: 50%; top: 30%; transform: translateX(-50%); font-size: 34px; font-weight: 700; white-space: nowrap;
+  -webkit-text-stroke: 2px #16131f; paint-order: stroke fill; text-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+  animation: zone-in 0.35s ease-out, zone-out 0.5s ease-in 2.1s forwards;
+}
+.take-btn {
+  display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 18px; border-radius: 8px; border: 3px solid #16131f;
+  background: rgba(30, 28, 40, 0.88); font-size: 20px; font-weight: 700; color: #fff; box-shadow: 0 4px 0 #16131f;
+  -webkit-text-stroke: 1px #16131f; paint-order: stroke fill;
+}
+.take-btn kbd {
+  display: grid; place-items: center; width: 28px; height: 28px; border-radius: 5px; background: #fff; color: #16131f;
+  font-family: inherit; font-size: 18px; -webkit-text-stroke: 0; box-shadow: 0 2px 0 #9a9aa8;
+}
+.auto-swing.get-off { background: linear-gradient(#ff5a4a, #c81e2a); }
+.slot.pet { background: linear-gradient(#5a4ab8, #3a2a8a); box-shadow: inset 0 0 0 2px #ffd23a; }
+.stat .income { margin-left: 6px; font-size: 20px; color: #5ff04a; }
+
+/* "+$20" / "+5" popping up beside the cash and strength as they come in */
+.stat { position: relative; }
+.stat-pop { position: absolute; left: 100%; margin-left: 10px; top: 0; font-size: 28px; font-weight: 800; white-space: nowrap; pointer-events: none;
+  -webkit-text-stroke: 1.6px #16131f; paint-order: stroke fill; animation: stat-pop 1.2s ease-out forwards; }
+.stat-pop.cash { color: #5ff04a; }
+.stat-pop.strength { color: #8cff5a; }
+@keyframes stat-pop { 0% { opacity: 0; transform: translateY(10px) scale(0.7); } 20% { opacity: 1; transform: translateY(0) scale(1.15); } 70% { opacity: 1; transform: translateY(-14px) scale(1); } 100% { opacity: 0; transform: translateY(-26px); } }
+
+/* ---------------------------------------------------------------- the profile card (top right) */
+.profile-card {
+  position: absolute; right: 14px; top: 12px; display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 18px 0 6px;
+  border-radius: 26px; background: rgba(22, 22, 28, 0.88); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); pointer-events: auto;
+}
+.profile-card img { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; background: #3a3f4a; }
+.profile-card b { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 20px; font-style: italic; font-weight: 800; color: #fff; }
+.profile-card .mute { background: none; border: 0; font-size: 20px; padding: 0 2px; cursor: pointer; filter: grayscale(1) brightness(1.6); }
+.profile-card .sep { width: 2px; height: 26px; background: rgba(255, 255, 255, 0.25); }
+.profile-card .gem { width: 26px; height: 26px; filter: none !important; }
+.profile-card em { font-style: normal; font-size: 20px; font-weight: 800; color: #fff; }
+.profile-card svg { filter: none; }
+
+/* Titan pets: a red-gold glowing frame and a TITAN tag on their slot */
+.slot.titan, .pet-pic.titan { position: relative; box-shadow: 0 0 0 3px #ffd23a, 0 0 14px 4px rgba(255, 90, 58, 0.75); animation: titan-glow 1.6s ease-in-out infinite; }
+.titan-tag { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); padding: 1px 6px; border-radius: 6px; font: 800 10px/1.3 Fredoka, sans-serif; font-style: normal; letter-spacing: 0.5px; color: #fff; background: linear-gradient(#ff7a3a, #d8141e); border: 2px solid #ffd23a; text-shadow: 0 1px 0 #6a0a0a; white-space: nowrap; pointer-events: none; }
+@keyframes titan-glow { 50% { box-shadow: 0 0 0 3px #ffd23a, 0 0 22px 8px rgba(255, 140, 40, 0.9); } }
+
+/* signal / FPS / graphics tier, under the profile card */
+.net-chip { position: absolute; right: 16px; top: 70px; display: flex; align-items: center; gap: 8px; height: 24px; padding: 0 10px; border-radius: 12px; background: rgba(22, 22, 28, 0.72); font: 700 12px/1 Fredoka, sans-serif; color: #e8ecf4; pointer-events: auto; }
+.net-chip .bars { display: flex; align-items: flex-end; gap: 2px; height: 16px; }
+.net-chip .bars i { display: block; width: 4px; border-radius: 1px; }
+.net-chip .tier { color: #ffd23a; }
+
+/* ---------------------------------------------------------------- the guide's message (bottom of the screen) */
+.guide-msg {
+  position: relative; display: flex; align-items: center; gap: 12px; max-width: min(720px, 92vw); padding: 8px 20px 8px 12px; border-radius: 14px;
+  background: linear-gradient(rgba(34, 30, 52, 0.92), rgba(20, 18, 32, 0.92)); border: 3px solid #16131f;
+  box-shadow: 0 5px 0 #16131f, inset 0 2px 0 rgba(255, 255, 255, 0.12); animation: guide-in 0.3s cubic-bezier(0.2, 1.4, 0.4, 1);
+  -webkit-text-stroke: 1.4px #16131f; paint-order: stroke fill; pointer-events: none;
+}
+.guide-msg.tut { border-color: #ffd23a; box-shadow: 0 5px 0 #16131f, 0 0 0 2px #16131f, 0 0 16px rgba(255, 210, 58, 0.45); }
+@keyframes guide-in { from { transform: translateY(14px) scale(0.92); opacity: 0; } }
+.guide-text { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.guide-text b { font-size: 24px; font-weight: 800; color: #fff; line-height: 1.15; }
+.guide-text small { font-size: 15px; font-weight: 700; color: #b6ff7a; margin-top: 2px; }
+.guide-text kbd, .take-btn kbd { display: inline-grid; place-items: center; min-width: 28px; height: 28px; margin: 0 4px; padding: 0 4px; border-radius: 6px; background: #fff; color: #16131f;
+  font: 800 18px/1 Fredoka, sans-serif; -webkit-text-stroke: 0; box-shadow: 0 3px 0 #9a9aa8; vertical-align: middle; }
+.guide-step { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(#ffe14a, #f0a21a);
+  border: 3px solid #16131f; font-size: 15px; font-weight: 800; color: #fff; }
+.guide-cursor { flex: none; display: grid; place-items: center; width: 40px; height: 40px; font-size: 32px; -webkit-text-stroke: 0; animation: guide-click 1s ease-in-out infinite; }
+@keyframes guide-click { 0%, 100% { transform: translate(0, 0) scale(1); } 40% { transform: translate(-3px, -3px) scale(1); } 55% { transform: translate(0, 0) scale(0.82); } }
+.guide-cursor.click::after, .guide-cursor.tap::after { content: ''; position: absolute; width: 18px; height: 18px; border-radius: 50%; border: 3px solid #8cff5a; opacity: 0; animation: guide-ripple 1s ease-out infinite 0.5s; }
+@keyframes guide-ripple { 0% { opacity: 0.9; transform: scale(0.4); } 100% { opacity: 0; transform: scale(2.2); } }
+.guide-bar { display: block; width: 220px; height: 10px; margin-top: 5px; border-radius: 5px; background: rgba(255, 255, 255, 0.15); overflow: hidden; }
+.guide-bar i { display: block; height: 100%; background: linear-gradient(90deg, #5ff04a, #b6ff7a); transition: width 0.25s; }
+
+/* the hold-E prompt: a ring that fills while you hold, and the Strength the pet needs */
+.take-btn { height: auto; min-height: 52px; padding: 6px 18px 6px 8px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.take-ring { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+  background: conic-gradient(#5ff04a calc(var(--fill) * 360deg), rgba(255, 255, 255, 0.18) 0); }
+.take-ring kbd { margin: 0; }
+.take-text { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1; }
+.take-text b { color: #8cff5a; }
+.take-text small { font-size: 14px; color: #ffd23a; }
+.take-btn.heavy .take-text b { color: #ff6a5a; }
+.take-btn.heavy .take-ring { background: conic-gradient(#ff5a4a calc(var(--fill) * 360deg), rgba(255, 255, 255, 0.18) 0); }
+
+/* stealing a pet: the edges of the screen glow red (pulsing harder while the guardian is chasing) */
+.danger-edge { position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  box-shadow: inset 0 0 70px 18px rgba(255, 30, 30, 0.38); animation: danger 1.4s ease-in-out infinite; }
+.danger-edge.hot { box-shadow: inset 0 0 110px 34px rgba(255, 20, 20, 0.55); animation-duration: 0.7s; }
+@keyframes danger { 50% { opacity: 0.55; } }
+/* smashed by a guardian: a red flash */
+.smash-flash { position: absolute; inset: 0; pointer-events: none; z-index: 2; background: radial-gradient(transparent 30%, rgba(255, 0, 0, 0.6)); animation: smash-flash 1.2s ease-out forwards; }
+@keyframes smash-flash { from { opacity: 1; } to { opacity: 0; } }
+
+/* ---------------------------------------------------------------- the game's name and the tutorial (top middle) */
+.game-title { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; pointer-events: none; white-space: nowrap; }
+.game-title h1 {
+  margin: 0; font: 700 50px/1.05 'Fredoka', sans-serif; color: #fff; letter-spacing: 0.5px;
+  -webkit-text-stroke: 3px #16131f; paint-order: stroke fill; text-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+}
+.game-title p {
+  margin: 2px 0 0; font: 700 20px/1.2 'Fredoka', sans-serif; color: #fff;
+  -webkit-text-stroke: 1.6px #16131f; paint-order: stroke fill; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); animation: guide-in 0.3s ease-out;
+}
+.game-title p b { color: #ffd23a; margin-right: 10px; }
+.game-title kbd { display: inline-grid; place-items: center; min-width: 24px; height: 24px; margin: 0 3px; padding: 0 4px; border-radius: 5px; background: #fff; color: #16131f;
+  font: 800 15px/1 Fredoka, sans-serif; -webkit-text-stroke: 0; box-shadow: 0 3px 0 #9a9aa8; vertical-align: middle; }
+
+/* the left buttons: the video's colours (a green Shop, a blue Index) with bigger icons */
+.hud-btn svg { width: 46px; height: 42px; margin-left: -4px; }
+
+/* speed and cash at the bottom left: big icons, white numbers */
+.stat svg { width: 52px; height: 44px; }
+.stat.speed { color: #fff; }
+.stat.cash { color: #fff; }
+
+/* the hotbar: soft dark tiles */
+.slot { width: 64px; height: 64px; border: 0; border-radius: 10px; background: rgba(24, 26, 32, 0.45); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.08); }
+.slot sup { left: 6px; top: 3px; font-size: 14px; }
+
+/* the countdown to night or day (DayNight.js): the moon or the sun and the seconds left */
+.day-clock {
+  position: absolute; left: 50%; top: 150px; transform: translateX(-50%); pointer-events: none; z-index: 30;
+  display: flex; align-items: center; gap: 10px; padding: 6px 22px; border-radius: 18px;
+  font: 800 46px Fredoka, sans-serif; color: #fff; -webkit-text-stroke: 3px #16131f; paint-order: stroke fill;
+}
+.day-clock span { font-size: 44px; -webkit-text-stroke: 0; }
+.day-clock.night { background: rgba(30, 30, 90, 0.55); }
+.day-clock.day { background: rgba(255, 170, 30, 0.45); }
+.day-clock.stop { top: 214px; font-size: 24px; -webkit-text-stroke: 2px #16131f; background: rgba(0, 0, 0, 0.4); white-space: nowrap; }
+
+/* the day / night countdown, always in the bottom right corner */
+.day-timer {
+  position: absolute; right: 18px; bottom: 18px; display: flex; align-items: center; gap: 10px; padding: 8px 16px 8px 10px;
+  border: 3px solid #16131f; border-radius: 14px; box-shadow: 0 4px 0 #16131f, inset 0 3px 0 rgba(255,255,255,0.3); pointer-events: none;
+}
+.day-timer.day { background: linear-gradient(#ffd86a, #f0a51f); }
+.day-timer.evening { background: linear-gradient(#ffa86a, #e0582a); }
+.day-timer.night { background: linear-gradient(#5a5ad8, #23246e); }
+.day-timer i { font-size: 30px; line-height: 1; }
+.day-timer span { display: flex; flex-direction: column; line-height: 1; }
+.day-timer small { font-size: 13px; font-weight: 700; color: #fff; -webkit-text-stroke: 1.5px #16131f; paint-order: stroke fill; }
+.day-timer b { font-size: 26px; font-weight: 800; color: #fff; -webkit-text-stroke: 2.5px #16131f; paint-order: stroke fill; font-variant-numeric: tabular-nums; }
+
+/* the guide arrows on / off button, bottom right just above the day / night countdown */
+.arrows-toggle {
+  position: absolute; right: 18px; bottom: 92px; display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 8px;
+  border: 3px solid #16131f; border-radius: 12px; cursor: pointer; color: #fff;
+  box-shadow: 0 4px 0 #16131f, inset 0 3px 0 rgba(255,255,255,0.3); transition: transform 0.08s;
+}
+.arrows-toggle:active { transform: translateY(3px); box-shadow: 0 1px 0 #16131f; }
+.arrows-toggle.on { background: linear-gradient(#5a6a80, #2a3240); }
+.arrows-toggle.off { background: linear-gradient(#6a6e78, #3a3d44); }
+.arrows-toggle svg { width: 30px; height: 30px; }
+.arrows-toggle span { display: flex; flex-direction: column; line-height: 1; align-items: flex-start; }
+.arrows-toggle small { font-size: 12px; font-weight: 700; -webkit-text-stroke: 1.5px #16131f; paint-order: stroke fill; }
+.arrows-toggle b { font-size: 20px; font-weight: 800; -webkit-text-stroke: 2px #16131f; paint-order: stroke fill; }
+.arrows-toggle.on b { color: #7dff3a; } .arrows-toggle.off b { color: #ff6a5a; }
