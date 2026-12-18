@@ -15,6 +15,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 // the endpoint of the room we are in (each endpoint is pinned to one pod): signing in mid-game
 // rejoins that same room through it
 export let lastEndpoint = null;
+// a reloaded page goes back to the endpoint (pod) it was on
+export function useEndpoint(ep) { if (ep) lastEndpoint = ep; }
 
 // Back into the seat we lost when the connection dropped (the server holds it ~60 s): same room,
 // same pod, same frame. null if the seat is gone.

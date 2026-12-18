@@ -3003,22 +3003,53 @@ function buildVoidGuardian(k) {
   });
 }
 
-// The Grave Bones guardian, like the video's: a skeleton of black bone with cracks of glowing lava
-// all over it, a red band across its chest, burning orange eyes, and its skull on fire: a big flame
-// roaring up out of the top of its head.
+// The Grave Bones guardian: a HEADLESS skeleton of black bone with cracks of glowing lava all over
+// it and a red band across its chest. Where its head should be there is only a broken, charred neck
+// bone, and a big fire roars up out of it in its place, sparks rising from it.
 export class HellGuardian extends PlatformKeeper {
-  constructor(scene, zone, stage) { super(scene, zone, stage, 38, buildHellGuardian); }
+  constructor(scene, zone, stage) {
+    super(scene, zone, stage, 38, buildHellGuardian);
+    // sparks: little glowing embers that rise out of the fire, drift and fade (animate)
+    const U = 2;
+    this.embers = Array.from({ length: 9 }, (_, i) => {
+      const m = glowPart(this.hat, 0.16 * U, 0.16 * U, 0.16 * U, i % 3 ? '#ffb21a' : '#ff5a14', V(0, 0, 0), 2);
+      m.castShadow = false;
+      m.userData.e = { t: Math.random(), sp: 0.5 + Math.random() * 0.5, a: Math.random() * Math.PI * 2, r: 0.3 + Math.random() * 0.6 };
+      return m;
+    });
+  }
 }
 function buildHellGuardian(k) {
   skeletonZombie(k, { bone: '#2a2228', bone2: '#1a1418', flesh: '#3a1a1c', flesh2: '#2a1214', eye: '#ffb21a' }, (k, h, U, torso) => {
-    const hat = joint(h, V(0, 1.42 * U, 0));
-    // the fire: layers of flame, white-yellow at the heart, orange, then red at the edges, rising to
-    // a point; they flicker (HellGuardian.animate)
-    const FIRE = [['#ff3a14', 1.5, 0.9], ['#ff7a14', 1.25, 1.5], ['#ffb21a', 0.95, 2.1], ['#ffe066', 0.6, 2.6], ['#fff6c8', 0.3, 2.9]];
-    k.flames = FIRE.map(([c, w, top], i) => {
-      const f = joint(hat, V(0, 0, 0));
-      glowPart(f, w * U, top * 0.55 * U, w * U, c, V(0, top * 0.28 * U, 0), 1.8);
-      glowPart(f, w * 0.7 * U, top * 0.4 * U, w * 0.7 * U, c, V(0, top * 0.72 * U, 0), 1.8);
+    // headless: take the whole skull away (cranium, face, eyes, jaw, teeth); no eyes, no jaw
+    for (const c of [...h.children]) { h.remove(c); c.traverse((o) => o.geometry?.dispose()); }
+    k.eyes = []; k.jaw = null; k.mouth = null;
+    // the stump: the broken neck bone, its jagged charred top glowing with embers
+    const B = '#2a2228', B2 = '#1a1418';
+    part(h, 0.42 * U, 0.34 * U, 0.42 * U, B2, V(0, 0.1 * U, -0.04 * U));
+    part(h, 0.3 * U, 0.2 * U, 0.3 * U, B, V(0.04 * U, 0.33 * U, -0.04 * U), V(0, 0, 0.2));
+    for (const [x, z, y] of [[-0.14, 0.1, 0.46], [0.16, -0.12, 0.42], [0.02, -0.16, 0.5]]) part(h, 0.1 * U, 0.16 * U, 0.1 * U, B2, V(x * U, y * U, z * U));
+    glowPart(h, 0.5 * U, 0.08 * U, 0.5 * U, '#ff5a14', V(0, 0.28 * U, -0.04 * U), 1.8);   // the burning ring round the break
+    // the fire in place of the head, roaring up out of the neck: a bed of embers, then tongues of
+    // flame of different heights round a tall white-hot middle one, each red at its root, orange,
+    // then yellow, narrowing to a flickering tip. Every tongue flickers and sways on its own
+    // (HellGuardian.animate), so it never looks like a stack of blocks.
+    const hat = joint(h, V(0, 0.36 * U, 0));
+    glowPart(hat, 1.25 * U, 0.3 * U, 1.25 * U, '#ff3a14', V(0, 0.12 * U, 0), 1.9);
+    const TONGUES = [
+      // [x, z, height, width] in U (the middle one first)
+      [0, 0, 3.6, 0.62], [0.42, 0.2, 2.5, 0.46], [-0.4, 0.26, 2.2, 0.44], [0.3, -0.38, 2.7, 0.44], [-0.34, -0.3, 2.4, 0.46],
+      [0.58, -0.08, 1.7, 0.36], [-0.6, -0.02, 1.9, 0.36], [0.08, 0.55, 1.6, 0.36], [-0.1, -0.58, 1.8, 0.36],
+    ];
+    k.flames = TONGUES.map(([x, z, H, w], i) => {
+      const f = joint(hat, V(x * U, 0.15 * U, z * U));
+      const hot = i === 0;
+      // root, middle, tip: each narrower than the last, hotter in colour, the tip leaning a little
+      glowPart(f, w * U, H * 0.42 * U, w * U, hot ? '#ff7a14' : '#ff3a14', V(0, H * 0.21 * U, 0), 1.9);
+      glowPart(f, w * 0.7 * U, H * 0.34 * U, w * 0.7 * U, hot ? '#ffd23a' : '#ff8a1a', V(0, H * 0.58 * U, 0), 2);
+      glowPart(f, w * 0.38 * U, H * 0.26 * U, w * 0.38 * U, hot ? '#fff6c8' : '#ffd23a', V(w * 0.08 * U, H * 0.86 * U, 0), 2.1);
+      if (hot) glowPart(f, w * 0.5 * U, H * 0.5 * U, w * 0.5 * U, '#fff6c8', V(0, H * 0.4 * U, w * 0.28 * U), 2.2);  // the white-hot heart
+      f.rotation.y = i * 1.3;
       f.userData.k = i;
       return f;
     });
@@ -3028,8 +3059,6 @@ function buildHellGuardian(k) {
     for (const [x, y, r] of [[-0.5, 1.2, 0.5], [0.45, 1.5, -0.4], [0.1, 0.7, 0.2]]) glowPart(torso, 0.08 * U, 0.6 * U, 0.06, LAVA, V(x * U, y * U, 0.46 * U), 1.4).rotation.z = r;
     for (const a of k.arms) { glowPart(a, 0.05 * U, 0.5 * U, 0.3 * U, LAVA, V(0.13 * U, -0.6 * U, 0), 1.4); glowPart(a, 0.05 * U, 0.4 * U, 0.2 * U, LAVA, V(0.1 * U, -1.6 * U, 0), 1.4); }
     for (const l of k.legs) glowPart(l, 0.05 * U, 0.5 * U, 0.2 * U, LAVA, V(0.17 * U, -0.6 * U, 0), 1.4);
-    glowPart(h, 0.05 * U, 0.45 * U, 0.04, LAVA, V(-0.3 * U, 1.15 * U, 0.63 * U + 0.02), 1.4);
-    glowPart(h, 0.05 * U, 0.3 * U, 0.04, LAVA, V(0.42 * U, 0.6 * U, 0.63 * U + 0.02), 1.4);
     k.hat = hat;
   });
 }
@@ -3112,8 +3141,20 @@ HellGuardian.prototype.animate = function (dt, time) {
   for (const f of this.flames || []) {
     const i = f.userData.k;
     const s = 1 + Math.sin(time * (9 + i * 2.3) + i * 1.7) * 0.12;
-    f.scale.set(s, roar * (1 + Math.sin(time * (11 + i * 1.9) + i) * 0.18), s);
-    f.rotation.y = time * (0.6 + i * 0.25);
+    f.scale.set(s, roar * (1 + Math.sin(time * (11 + i * 1.9) + i) * 0.22 + Math.sin(time * (23 + i * 3.1)) * 0.07), s);
+    f.rotation.y = i * 1.3 + Math.sin(time * (2 + i * 0.4)) * 0.4;
+    f.rotation.z = Math.sin(time * (5 + i * 0.9) + i * 2.1) * 0.14;            // each tongue sways on its own
+    f.rotation.x = Math.sin(time * (4.3 + i * 0.7) + i) * 0.12;
+  }
+  // the sparks rise out of the fire, spiralling a little, shrinking away, then start again
+  const U = 2, up = this.hunted ? 1.6 : 1;
+  for (const m of this.embers || []) {
+    const e = m.userData.e;
+    e.t += dt * e.sp * 0.55 * up;
+    if (e.t >= 1) { e.t -= 1; e.a = Math.random() * Math.PI * 2; e.r = 0.3 + Math.random() * 0.6; }
+    const a = e.a + e.t * 3;
+    m.position.set(Math.cos(a) * e.r * U * (0.6 + e.t), (1.2 + e.t * 5.5) * U, Math.sin(a) * e.r * U * (0.6 + e.t));
+    m.scale.setScalar(Math.max(0.01, 1 - e.t));
   }
 };
 

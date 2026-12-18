@@ -727,3 +727,78 @@ html.touch.landscape .vh-right { top: calc(var(--top, 0px) + 100px); gap: 24px; 
 .dj-wash { position: absolute; inset: 0; mix-blend-mode: screen; opacity: 0.16; will-change: transform;
   background: conic-gradient(from 0deg, #ff2a8a, #ffb21a, #7aff2a, #2ae0ff, #3a6aff, #a04aff, #ff2a8a); }
 .dj-flash { position: absolute; inset: 0; mix-blend-mode: screen; opacity: 0; }
+
+/* ---- responsive popup fixes (phones / small landscape) ---- */
+@media (max-width: 700px) {
+  .vh-ix-list { overflow-x: hidden; }
+  .vh-ix-zone { gap: 6px; }
+  .vh-ix-stage { width: 72px; }
+  .vh-ix-stage b { font-size: 13px; }
+  .vh-ix-stage .look3d { width: 60px; height: 60px; }
+  .vh-ix-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; min-width: 0; }
+  .vh-ix-side > * { flex: 1 1 0; min-width: 0; }
+  .vh-ix-preview .look3d { width: 92px; height: 92px; }
+  .vh-ix-preview > b { font-size: 17px; }
+  .vh-ix-rw { flex-wrap: wrap; justify-content: center; }
+  .vh-ix-rw span { width: 54px; height: 52px; }
+  .vh-ix-rw .vx { width: 40px; height: 36px; }
+
+  .vh-tabs { gap: 6px; }
+  .vh-tabs button { min-height: 40px; padding-left: 4px; padding-right: 4px; min-width: 0; }
+  .vh-tabs b { font-size: 15px; }
+  .vh-tabs .vx { width: 26px; height: 26px; }
+
+  .vh-wb-btns { flex-wrap: wrap; justify-content: center; gap: 10px; }
+  .vh-wb-btns .vh-claim { min-width: 130px; }
+  .vh-wb-btns .vh-claim b { font-size: 20px; }
+  .vh-wb-bar { height: 62px; }
+  .vh-wb-bar .vx { width: 56px; height: 56px; }
+  .vh-wb-bar b { font-size: 32px; }
+  .vh-wb-line { font-size: 17px; }
+}
+@media (max-height: 520px) and (min-width: 701px) {
+  .vh-ix { height: calc(var(--vh, 100vh) - 150px); }
+  .vh-ix-side { min-height: 0; overflow-y: auto; gap: 8px; }
+  .vh-ix-preview { flex: none; }
+  .vh-ix-preview .look3d { width: 84px; height: 84px; }
+  .vh-ix-rewards { padding: 6px; }
+  .vh-ix-rw span { width: 52px; height: 48px; }
+}
+@media (max-height: 520px) {
+  .vh-wb-bar { height: 56px; }
+  .vh-wb-bar .vx { width: 50px; height: 50px; }
+  .vh-wb-bar b { font-size: 30px; }
+}
+@media (max-width: 700px) {
+  /* one column: the list keeps a real height, and the whole Index scrolls when the screen is short */
+  .vh-ix { grid-template-rows: auto auto auto; max-height: calc(var(--vh, 100vh) - 130px); overflow-y: auto; overflow-x: hidden; }
+  .vh-ix-list { height: min(330px, calc(var(--vh, 100vh) - 190px)); min-height: 150px; }
+  .vh-ix-side { flex-wrap: wrap; }
+  .vh-ix-side > * { flex: 1 1 130px; }
+  .vh-ix-rewards .vh-claim { min-width: 0; max-width: 100%; }
+  .vh-ix-rewards .vh-claim b { font-size: 20px; }
+}
+/* a phone on its side: the Index cards in one row of eight, so a whole stage shows at once */
+@media (max-width: 700px) and (orientation: landscape) {
+  .vh-ix-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+}
+
+/* the DJ off / on switch on the Crab Event timer: a small glossy 3D button, pink-purple while the DJ
+   is on, grey while it is off */
+.vh-timers { align-items: flex-end; }            /* (the crab row is wider: all stay against the right edge) */
+.vh-timer.crab { width: 214px; }
+.vh-dj-btn {
+  position: relative; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  width: 46px; height: 42px; padding: 0; border: 2px solid #2a0a3a; border-radius: 14px; cursor: pointer; pointer-events: auto;
+  background: linear-gradient(#ff7ae0, #b03ae8 60%, #8a2ad0); color: #fff; font-family: 'Fredoka One', sans-serif; line-height: 1;
+  box-shadow: 0 3px 0 #3a0a5a, 0 5px 0 #24063a, 0 8px 8px rgba(0, 0, 0, 0.4), inset 0 3px 0 rgba(255, 255, 255, 0.5), inset 0 -4px 0 rgba(0, 0, 0, 0.22);
+  transition: transform 0.1s, filter 0.12s;
+}
+.vh-dj-btn i { font-style: normal; font-size: 15px; }
+.vh-dj-btn b { font-size: 11px !important; -webkit-text-stroke-width: 1px !important; }
+.vh-dj-btn small { font-size: 9px !important; color: #fff6a8; -webkit-text-stroke-width: 0.8px !important; }
+.vh-dj-btn:hover { filter: brightness(1.12); }
+.vh-dj-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #3a0a5a, 0 3px 4px rgba(0, 0, 0, 0.35), inset 0 3px 0 rgba(255, 255, 255, 0.35); }
+.vh-dj-btn.off { background: linear-gradient(#a8b0c0, #6a7286 60%, #555c70); border-color: #22262e;
+  box-shadow: 0 3px 0 #2a2e38, 0 5px 0 #1a1d24, 0 8px 8px rgba(0, 0, 0, 0.4), inset 0 3px 0 rgba(255, 255, 255, 0.45), inset 0 -4px 0 rgba(0, 0, 0, 0.22); }
+.vh-dj-btn.off small { color: #ffd0d0; }

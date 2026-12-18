@@ -8,8 +8,13 @@
 // tier as soon as the game runs slow or the signal gets bad, and climbs one tier at a time, slowly,
 // while everything stays smooth, up to what the signal allows. Low switches the shadows off.
 //
-// Never blurry: the drawing resolution never goes below the screen's own pixels (pixel ratio 1), so
-// the player and everything near them stay sharp at every tier. What the low tiers save on is the
+// Never blurry: the drawing resolution never goes below the screen's own pixels (pixel ratio 1), and
+// on sharp (high-DPI) phone screens it stays above that from Low up, so the player and everything near
+// them stay sharp at every tier.
+//
+// Never a freeze: the shadow shaders are compiled while the loading screen is up (prewarm), there is
+// one shadow-map type for every tier, and shadows fade in and out instead of switching, so a change
+// of tier or of signal never makes the game stop to rebuild its shaders. What the low tiers save on is the
 // extra sharpness of high-DPI screens, shadows, how far away things are drawn (a soft fog hides
 // the cut-off), and how often far-off scenery animates.
 
@@ -20,10 +25,10 @@ export const TIERS = [
   // detailK: a thing of radius r stays drawn out to r * detailK (but always to well inside the fog);
   // lodNear: other players closer than this animate every frame and show their name
   { name: 'Lite', dpr: 1, shadows: false, shadowMap: 512, shadowBox: 50, shadowEvery: 4, fogNear: 170, fogFar: 470, far: 560, stageNear: 450, farAnimEvery: 4, detailK: 14, lodNear: 110 },
-  { name: 'Low', dpr: 1, shadows: false, shadowMap: 512, shadowBox: 50, shadowEvery: 4, fogNear: 240, fogFar: 640, far: 760, stageNear: 650, farAnimEvery: 3, detailK: 22, lodNear: 150 },
+  { name: 'Low', dpr: 1.25, shadows: false, shadowMap: 512, shadowBox: 50, shadowEvery: 4, fogNear: 240, fogFar: 640, far: 760, stageNear: 650, farAnimEvery: 3, detailK: 22, lodNear: 150 },
   // Medium: a few shadows, only round the player (a small shadow box, redrawn every other frame)
-  { name: 'Medium', dpr: 1.25, shadows: true, shadowMap: 1024, shadowBox: 55, shadowEvery: 2, fogNear: 330, fogFar: 950, far: 1150, stageNear: 900, farAnimEvery: 2, detailK: 36, lodNear: 220 },
-  { name: 'High', dpr: 1.5, shadows: true, shadowMap: 2048, shadowBox: 90, shadowEvery: 1, fogNear: 420, fogFar: 1300, far: 2600, stageNear: 1100, farAnimEvery: 1, detailK: 70, lodNear: 320 },
+  { name: 'Medium', dpr: 1.5, shadows: true, shadowMap: 1024, shadowBox: 55, shadowEvery: 2, fogNear: 330, fogFar: 950, far: 1150, stageNear: 900, farAnimEvery: 2, detailK: 36, lodNear: 220 },
+  { name: 'High', dpr: 1.75, shadows: true, shadowMap: 2048, shadowBox: 90, shadowEvery: 1, fogNear: 420, fogFar: 1300, far: 2600, stageNear: 1100, farAnimEvery: 1, detailK: 70, lodNear: 320 },
   { name: 'Ultra', dpr: 2, shadows: true, shadowMap: 2048, shadowBox: 110, shadowEvery: 1, fogNear: 520, fogFar: 1600, far: 3000, stageNear: 1300, farAnimEvery: 1, detailK: 120, lodNear: 420 },
 ];
 
@@ -35,6 +40,8 @@ const CHECK_EVERY = 1;     // seconds between decisions
 const SLOW_FPS = 45;       // below this (on average) it drops a tier
 const SMOOTH_FPS = 55;     // above this for UP_AFTER seconds it may climb a tier
 const UP_AFTER = 8;
+const VERY_SLOW_FPS = 30;  // below this it drops at once; between this and SLOW_FPS only when slow twice in a row
+const SHADOW_FADE = 0.8;   // seconds for the shadows to fade in or out
 
 export class QualityManager {
   constructor({ renderer, scene, camera, sun }) {
@@ -50,7 +57,73 @@ export class QualityManager {
     this.viewK = 1;            // how far the fog lets you see, eased between 0.55 and 1 (see view())
     this.shadowOk = false;     // shadows only once the signal and the frame rate are both great
     this.shadowFor = 0;
+    this.slowChecks = 0;
+    this.shadowWant = false;
+    // one shadow-map type for every tier: changing it makes every material rebuild its shader (a freeze)
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    if (sun) sun.castShadow = false; // off until the signal and the frame rate are both great
     this.apply(true);
+  }
+
+  // While the loading screen is up: draw the world once with the sun's shadows and once without, so
+  // both versions of every shader are ready. Turning shadows on or off later is then instant.
+  prewarm() {
+    const { renderer, scene, camera, sun } = this;
+    if (!sun) return;
+    const was = sun.castShadow, inten = sun.shadow.intensity;
+    try {
+      for (const on of [true, false]) {
+        sun.castShadow = on;
+        this.allVisible(() => renderer.compile(scene, camera)); // every object in the world, on screen or not, shown or hidden
+        renderer.shadowMap.needsUpdate = true;
+        renderer.render(scene, camera);  // (and the shadow map's own depth shaders)
+      }
+    } catch (e) { console.warn('[quality] prewarm:', e?.message || e); }
+    sun.castShadow = was; sun.shadow.intensity = inten;
+    renderer.shadowMap.needsUpdate = true;
+  }
+
+  // compile with everything counted, hidden things too (compile only reads the flags; nothing is drawn)
+  allVisible(fn) {
+    const hidden = [];
+    this.scene.traverse((o) => { if (!o.visible) { hidden.push(o); o.visible = true; } });
+    try { return fn(); } finally { for (const o of hidden) o.visible = false; }
+  }
+
+  // Before the shadows come on, the shaders they need (for anything new in the world since loading)
+  // are made ready while the game keeps drawing without them: in the background where the browser
+  // compiles in parallel, else a few each frame within a small time budget. Only then do they fade in.
+  warmShadows() {
+    const { renderer, scene, camera, sun } = this;
+    const before = new Set(renderer.info.programs);
+    sun.castShadow = true;
+    try { this.allVisible(() => renderer.compile(scene, camera)); } catch (e) { console.warn('[quality] warm:', e?.message || e); }
+    sun.castShadow = false; // (drawn without them until they are ready)
+    this.warm = { list: renderer.info.programs.filter((p) => !before.has(p)), parallel: renderer.extensions.has('KHR_parallel_shader_compile') };
+  }
+  stepWarm() {
+    const w = this.warm, t0 = performance.now();
+    if (w.parallel) w.list = w.list.filter((p) => { try { return !p.isReady(); } catch { return false; } });
+    else while (w.list.length && performance.now() - t0 < 4) { const p = w.list.shift(); try { p.getUniforms(); } catch {} }
+    if (!w.list.length) { this.warm = null; this.shadowReady = true; }
+  }
+
+  // the shadows fade in and out (never a sudden switch); fully faded out, the sun stops casting them
+  // at all, so a device that can't afford them pays nothing
+  fadeShadows(rawDt) {
+    const sun = this.sun;
+    if (!sun) return;
+    const sh = sun.shadow, want = this.shadowWant ? 1 : 0;
+    if (want && !sun.castShadow) {
+      if (!this.shadowReady) { if (this.warm) this.stepWarm(); else this.warmShadows(); return; }
+      sun.castShadow = true; sh.intensity = 0; this.renderer.shadowMap.needsUpdate = true;
+    }
+    if (!sun.castShadow) return;
+    const step = Math.min(rawDt, 0.1) / SHADOW_FADE;
+    sh.intensity = want ? Math.min(1, sh.intensity + step) : Math.max(0, sh.intensity - step);
+    // fully off: next time they come on, anything new in the world since is compiled first, too
+    if (!want && sh.intensity <= 0) { sun.castShadow = false; this.shadowReady = false; }
+    if (!want) this.warm = null;
   }
 
   // A phone with little memory or few cores starts at Low.
@@ -157,6 +230,7 @@ export class QualityManager {
     this.lastDt = Math.min(rawDt, 1);
     this.cullDetails(rawDt);
     this.isCalm = this.calm();
+    this.fadeShadows(rawDt);
     if (rawDt > 0 && rawDt < 1) this.fps += (1 / rawDt - this.fps) * Math.min(1, rawDt * 2); // ~0.5 s average
     // Medium redraws the sun's shadows every other frame; High and Ultra every frame
     this.frameNo = (this.frameNo || 0) + 1;
@@ -171,7 +245,9 @@ export class QualityManager {
     // slow, and wait before trying higher again); one step up after a while of smooth running
     const top = this.userCap ?? 4;
     let perf = Math.min(this.perfTier, top);
-    if (this.fps < SLOW_FPS && perf > 0) { perf -= this.fps < 25 && perf > 1 ? 2 : 1; this.smoothFor = -6; }
+    // (slow twice in a row, or very slow once: one hitch, a GC pause or a tab switch, changes nothing)
+    this.slowChecks = this.fps < SLOW_FPS ? this.slowChecks + 1 : 0;
+    if ((this.fps < VERY_SLOW_FPS || this.slowChecks >= 2) && perf > 0) { perf -= this.fps < 25 && perf > 1 ? 2 : 1; this.smoothFor = -6; this.slowChecks = 0; }
     else if (this.fps > SMOOTH_FPS) {
       this.smoothFor += CHECK_EVERY;
       if (this.smoothFor >= UP_AFTER && perf < top) { perf += 1; this.smoothFor = 0; }
@@ -226,9 +302,8 @@ export class QualityManager {
     // the player and everything near them stay sharp (and never under the screen's own pixels)
     const sharp = TIERS[Math.max(this.tier, Math.min(this.perfTier ?? this.tier, this.userCap ?? 4))];
     renderer.setPixelRatio(Math.max(1, Math.min(window.devicePixelRatio || 1, sharp.dpr)));
-    const shadows = t.shadows && this.shadowOk;
+    this.shadowWant = t.shadows && this.shadowOk; // (fadeShadows does the rest, a little each frame)
     if (sun) {
-      if (sun.castShadow !== shadows) sun.castShadow = shadows;
       // the shadows cover only so far round the player (smaller on Medium)
       const b = sun.shadow.camera;
       if (b.right !== t.shadowBox) { Object.assign(b, { left: -t.shadowBox, right: t.shadowBox, top: t.shadowBox, bottom: -t.shadowBox }); b.updateProjectionMatrix(); }
@@ -238,7 +313,6 @@ export class QualityManager {
         sun.shadow.map = null;
       }
     }
-    renderer.shadowMap.type = this.tier >= 3 ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
     renderer.shadowMap.needsUpdate = true;
     this.applyView();
     // (the listeners only hear of a new tier, not of the shadows coming and going)
@@ -250,7 +324,7 @@ export class QualityManager {
   status() {
     const s = this.signal();
     const bars = !this.ping ? [1, 3, 4][s] : this.ping < 90 ? 4 : this.ping < 180 ? 3 : this.ping < 350 ? 2 : 1;
-    return { bars: Math.min(bars, [1, 3, 4][s]), ping: Math.round(this.ping), fps: Math.round(this.fps), tier: this.settings.name, shadows: !!this.sun?.castShadow, view: Math.round(this.viewK * 100) };
+    return { bars: Math.min(bars, [1, 3, 4][s]), ping: Math.round(this.ping), fps: Math.round(this.fps), tier: this.settings.name, shadows: !!this.sun?.castShadow && this.sun.shadow.intensity > 0.5, view: Math.round(this.viewK * 100) };
   }
 
   // How far away another player still animates every frame and shows their name.

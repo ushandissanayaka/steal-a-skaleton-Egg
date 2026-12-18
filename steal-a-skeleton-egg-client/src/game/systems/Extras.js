@@ -826,11 +826,25 @@ const methods = {
         }
         this.byEggs = this.byEggs ? d < 60 : d < 45; // (a gap between the two, so it never flickers)
       }
-      this.crabs.setDj(!this.byEggs);
+      this.crabs.setDj(this.isDjOff() ? 'off' : this.byEggs ? 'near' : 'on');
     } else this.byEggs = false;
     this.crabs?.update(dt, at, (x, z) => this.game.physics.groundAt(x, z));
     this.crabNow = st;
-    this.djVibe = !!(this.crabs?.active && !this.byEggs);
+    this.djVibe = !!(this.crabs?.active && !this.byEggs && !this.isDjOff());
+  },
+
+  // The DJ off / on button by the Crab Event timer: for players who do not like the DJ's flashing
+  // colours and beat. Off, the crabs still come and dance, but with no DJ: the normal music plays on.
+  // Remembered on this device.
+  isDjOff() {
+    if (this.djOff === undefined) { try { this.djOff = localStorage.getItem('sase_dj_off') === '1'; } catch { this.djOff = false; } }
+    return this.djOff;
+  },
+  toggleDj() {
+    this.djOff = !this.isDjOff();
+    try { localStorage.setItem('sase_dj_off', this.djOff ? '1' : '0'); } catch {}
+    this.toast?.(this.djOff ? 'DJ switched off. Tap DJ again to bring the party back!' : 'DJ is back on! 🎧', this.djOff ? '#cfd6e6' : '#ff7ae0');
+    this.push?.({ djOff: this.djOff });
   },
 
   updateExtras(dt) {
@@ -897,7 +911,7 @@ const methods = {
       }));
       this.push({
         freeEggLeft: Math.max(0, Math.ceil(FREE_GLITCH_EGG.secs - this.freeEggT)),
-        eggsGrowing: eggs, treadCool: { ...this.toolCool }, players: this.playerList(), crab: this.crabNow, djVibe: this.djVibe,
+        eggsGrowing: eggs, treadCool: { ...this.toolCool }, players: this.playerList(), crab: this.crabNow, djVibe: this.djVibe, djOff: this.isDjOff(),
         adminEv: this.adminEv && this.adminEv.until > now ? { ...this.adminEv, left: Math.ceil((this.adminEv.until - now) / 1000) } : null,
         boosts: { luck: Math.ceil(this.potions.luck || 0), eggs: Math.ceil(this.potions.eggs || 0), cash: Math.ceil(this.potions.cash || 0), speed: Math.ceil(this.potions.strength || 0), banned: Math.max(0, Math.ceil((this.bannedUntil - now) / 1000)), iced: Math.max(0, Math.ceil((this.icedUntil - now) / 1000)) },
       });

@@ -66,7 +66,7 @@ html.touch.portrait .side-panel { --sp-right: calc(var(--edge-r) + 170px * var(-
    never run off the screen, and the window shrinks to leave room for them. */
 .gp-wrap { box-sizing: border-box; overflow: hidden; }
 .gp-wrap > .gp { flex-shrink: 1; min-height: 0; max-height: 100%; max-width: 100%; }
-.gp-wrap > .gp-tabs, .gp-wrap > .sl2-tabs, .gp-wrap > .ev-tabs { flex: none; }
+.gp-wrap > .gp-tabs, .gp-wrap > .sl2-tabs, .gp-wrap > .ev-tabs, .gp-wrap > .sell-tabs { flex: none; }
 
 /* wide screens (desktop, tablet, a phone on its side): the Shop's tabs in two columns beside the
    window (one column of seven is taller than most screens), and the window leaves room for them */

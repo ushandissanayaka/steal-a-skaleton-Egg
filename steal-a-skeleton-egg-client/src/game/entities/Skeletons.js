@@ -13,6 +13,7 @@
 
 import * as THREE from 'three';
 import { ZONES, ZONE_BOXES } from '../../shared/gameData.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { part, joint, fitHeight, V } from '../util/stageKit.js';
 import { buildZoneSkeleton } from './BlockStage.js';
 
@@ -40,6 +41,26 @@ const HUMAN_TITLE = {
   Mythic: 'Bone Lord', Secret: 'Phantom Bones', Eternal: 'Eternal Bones', Divine: 'Divine Bones',
 };
 
+// How tall they stand. A human: a little taller than a player (they climb the frame's tower), the same
+// whatever the egg. An animal: its kind's own size times its egg's size, so a large egg hatches a large
+// animal and the titan egg (2.2 times the others) a huge one.
+export const PLAYER_H = 5.0; // (measured: the player's avatar)
+const ANIMAL_H = { dog: 4.6, cat: 3.8, wolf: 5.2, bull: 6.4, horse: 8.2, raptor: 6.6 };
+const RARITY_ORDER = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary', 'Mythic', 'Secret', 'Eternal', 'Divine'];
+
+// a small seeded random: the same skeleton from the same seed (on every screen, after every reload)
+function seeded(seed) {
+  let a = (seed >>> 0) || 1;
+  return () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+function skelHeight(human, sp, eggSize, titan, rarity, v) {
+  const R = seeded(v * 7 + 3);
+  if (human) return +(PLAYER_H * (1.12 + R() * 0.2) * (titan ? 1.2 : 1)).toFixed(2);
+  const rare = Math.max(0, RARITY_ORDER.indexOf(rarity));
+  return +((ANIMAL_H[sp] || 5) * eggSize * (0.9 + R() * 0.2) * (1 + rare * 0.03)).toFixed(2);
+}
+
 // What an egg kind of a stage hatches: { human, sp (its species) }, or null for an egg that is not a
 // stage's (the Shop's eggs and the old ones hatch hackers as before).
 export function skelKind(zoneId, boxId) {
@@ -51,19 +72,23 @@ export function skelKind(zoneId, boxId) {
 }
 
 // A rolled reward (its rarity and $/s stay) made to hatch into the egg's skeleton, named for it.
-export function skelize(r, zoneId, boxId) {
+// eggSize: how big its egg was on the track (the titan egg 2.2); every hatch gets its own seed (v), so no
+// two come out the same (their build, their bones' colour, their eyes, horns and spines differ)
+export function skelize(r, zoneId, boxId, eggSize = 1, titan = false) {
   const k = skelKind(zoneId, boxId);
   if (!r || !k) return r;
+  const v = 1 + Math.floor(Math.random() * 999998), g = +Math.max(0.6, Math.min(2.4, eggSize || 1)).toFixed(2);
+  const height = skelHeight(k.human, k.sp, g, titan, r.rarity, v);
   const word = (ZONES[zoneId - 1]?.name || 'Bone').split(' ')[0];
   const name = k.human ? `${word} ${HUMAN_TITLE[r.rarity] || 'Bone Walker'}` : `${word} ${ANIMAL_NAME[k.sp]}`;
-  return { ...r, skel: { t: k.human ? 'h' : 'a', z: zoneId, sp: k.sp }, name, model: name, brand: k.human ? 'Skeleton Human' : 'Skeleton Animal' };
+  return { ...r, height, skel: { t: k.human ? 'h' : 'a', z: zoneId, sp: k.sp, v, g }, name, model: name, brand: k.human ? 'Skeleton Human' : 'Skeleton Animal' };
 }
 // (sent to the other players in a short form)
-export const skelCode = (s) => (s ? `${s.t}|${s.z}|${s.sp}` : '');
+export const skelCode = (s) => (s ? `${s.t}|${s.z}|${s.sp}|${s.v || 0}|${s.g || 1}` : '');
 export function skelParse(c) {
   if (!c) return null;
-  const [t, z, sp] = String(c).split('|');
-  return t === 'h' || t === 'a' ? { t, z: Math.max(1, Math.min(LAST_ZONE, Number(z) || 1)), sp: sp || 'dog' } : null;
+  const [t, z, sp, v, g] = String(c).split('|');
+  return t === 'h' || t === 'a' ? { t, z: Math.max(1, Math.min(LAST_ZONE, Number(z) || 1)), sp: sp || 'dog', v: Math.max(0, Math.floor(Number(v) || 0)), g: Math.max(0.6, Math.min(2.4, Number(g) || 1)) } : null;
 }
 
 // How high (over its frame's floor) a stage's human can climb before it slips: Infinity = to the top.
@@ -124,7 +149,8 @@ function quadruped(k, p, L) {
   for (let i = 0; i <= n; i++) {
     const t = i / n, z = -hz - 0.2 + t * (p.len + 0.4), y = SY + Math.sin(t * Math.PI) * 0.25;
     part(b, 0.5, 0.46, 0.4, i % 2 ? B : B2, V(0, y, z));
-    part(b, 0.16, 0.34 + Math.sin(t * Math.PI) * 0.2, 0.22, B, V(0, y + 0.36, z));
+    const sh = (0.34 + Math.sin(t * Math.PI) * 0.2) * (p.spike || 1);
+    part(b, 0.16, sh, 0.22, B, V(0, y + 0.19 + sh / 2, z));
   }
   // the pelvis, with its two holes
   part(b, p.ribW * 0.85, 0.6, 1.2, B2, V(0, SY - 0.1, -hz));
@@ -227,19 +253,29 @@ function raptor(k, L) {
 // pivot turns it round its middle (it tumbles as it falls); inner holds the scaled model.
 export function buildSkeleton(r) {
   const s = r.skel || { t: 'a', z: 1, sp: 'dog' };
-  const L = LOOK[s.z] || LOOK[1];
+  // its own seed: the same egg's skeleton looks the same everywhere, two eggs' never quite alike
+  const R = seeded(s.v || 1);
+  const L = s.v ? varyLook(LOOK[s.z] || LOOK[1], R) : (LOOK[s.z] || LOOK[1]);
   let k;
   if (s.t === 'h') k = buildZoneSkeleton(s.z);
   else {
     k = { body: new THREE.Group() };
     if (s.sp === 'raptor') raptor(k, L);
-    else quadruped(k, QUAD[s.sp] || QUAD.dog, L);
+    else quadruped(k, s.v ? varyBuild(QUAD[s.sp] || QUAD.dog, R) : (QUAD[s.sp] || QUAD.dog), L);
   }
+  // a human's eyes: some glow another colour than their stage's
+  if (s.v && s.t === 'h' && R() < 0.45) for (const e of k.eyes || []) if (e.isMesh) e.material = eyeMat(EYE_COLORS[Math.floor(R() * EYE_COLORS.length)]);
+  // each one a touch warmer, cooler, lighter or darker than the next
+  const tint = new THREE.Color().setHSL(R(), s.v ? 0.25 + R() * 0.3 : 0, s.v ? 0.86 + R() * 0.12 : 1);
+  bakeRig(k, tint);
   k.body.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; } });
-  const H = (r.height || 15) * (s.t === 'h' ? 1 : 0.8);
+  // (saved before sizes came from the egg: as they were)
+  const H = s.v ? (r.height || 6) : (r.height || 15) * (s.t === 'h' ? 1 : 0.8);
   const root = new THREE.Group(), pivot = new THREE.Group(), inner = new THREE.Group();
   inner.add(k.body);
   fitHeight(inner, H);
+  // stockier or slimmer, longer or shorter (a human only a little: it still has to fit the tower)
+  if (s.v) { const w = s.t === 'h' ? 0.08 : 0.2; inner.scale.x *= 1 - w / 2 + R() * w; inner.scale.z *= 1 - w / 2 + R() * w; }
   pivot.add(inner);
   root.add(pivot);
   pivot.position.y = H / 2;
@@ -254,6 +290,85 @@ export function buildSkeleton(r) {
     update: (dt) => { if (!root.userData.brain) idlePose(k, (t += dt), s.t === 'h'); },
   });
   return root;
+}
+
+// ---- variety
+const EYE_COLORS = ['#ff3a2a', '#9aff3a', '#3ac8ff', '#ffd21a', '#ff3af0', '#ffffff', '#ff8a1a'];
+const BONE_TONES = ['#fff8e6', '#ddd6c4', '#c8b89a', '#e8eef6', '#bfb3a3', '#f4e2c4'];
+function varyLook(L, R) {
+  const c = new THREE.Color(L.bone).lerp(new THREE.Color(BONE_TONES[Math.floor(R() * BONE_TONES.length)]), 0.15 + R() * 0.3);
+  const c2 = c.clone().multiplyScalar(0.86);
+  const eye = R() < 0.55 ? L.eye : EYE_COLORS[Math.floor(R() * EYE_COLORS.length)];
+  return { bone: `#${c.getHexString()}`, bone2: `#${c2.getHexString()}`, eye };
+}
+function varyBuild(p, R) {
+  const k = (a, b) => a + R() * (b - a);
+  return {
+    ...p, len: p.len * k(0.86, 1.2), legH: p.legH * k(0.86, 1.18), ribW: p.ribW * k(0.85, 1.25), ribD: p.ribD * k(0.9, 1.18),
+    neck: p.neck * k(0.8, 1.25), tail: Math.max(3, p.tail + Math.floor(R() * 5) - 2), tailUp: p.tailUp + (R() - 0.5) * 0.4,
+    skull: p.skull.map((x) => x * k(0.9, 1.12)), horns: p.horns || R() < 0.22, spike: k(0.8, 2.0),
+  };
+}
+
+// ---- fewer draw calls: every bone was its own mesh (well over a hundred a skeleton). The bones that
+// move together (one joint's) become one mesh, coloured per vertex; the body's own bones a handful of
+// chunks along it (so it still bursts into pieces when it falls). Anything the rig moves on its own
+// (eyes, flames, lids...) stays as it is.
+const bakeMats = new Map();
+function bakeMat(m) {
+  const key = `${m.roughness}|${m.metalness}|${m.emissive?.getHex()}|${m.emissiveIntensity}|${m.flatShading}`;
+  if (!bakeMats.has(key)) bakeMats.set(key, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: m.roughness, metalness: m.metalness, emissive: m.emissive, emissiveIntensity: m.emissiveIntensity, flatShading: m.flatShading }));
+  return bakeMats.get(key);
+}
+const _c = new THREE.Color(), _center = new THREE.Vector3();
+function bakeRig(k, tint) {
+  const keep = new Set();
+  for (const val of Object.values(k)) for (const o of Array.isArray(val) ? val : [val]) if (o?.isMesh) keep.add(o);
+  const groups = [];
+  k.body.traverse((o) => { if (!o.isMesh) groups.push(o); });
+  for (const g of groups) {
+    const meshes = g.children.filter((c) => c.isMesh && !keep.has(c) && !c.isInstancedMesh && !c.isSkinnedMesh && c.material?.isMeshStandardMaterial
+      && !c.material.map && !c.material.transparent && !c.material.vertexColors && c.geometry?.attributes.position && c.visible);
+    if (meshes.length < 2) continue;
+    const byKey = new Map();
+    for (const m of meshes) { const key = bakeMat(m.material).uuid; if (!byKey.has(key)) byKey.set(key, []); byKey.get(key).push(m); }
+    for (const list of byKey.values()) {
+      let chunks = [list];
+      if (g === k.body && list.length > 12) {
+        const sorted = list.slice().sort((a, b) => a.position.z - b.position.z || a.position.y - b.position.y);
+        chunks = [];
+        for (let i = 0; i < sorted.length; i += 10) chunks.push(sorted.slice(i, i + 10));
+      }
+      for (const ch of chunks) {
+        if (ch.length < 2) continue;
+        const geos = [];
+        _center.set(0, 0, 0);
+        for (const m of ch) _center.add(m.position);
+        _center.divideScalar(ch.length);
+        for (const m of ch) {
+          m.updateMatrix();
+          let geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+          for (const name of Object.keys(geo.attributes)) if (name !== 'position' && name !== 'normal') geo.deleteAttribute(name);
+          geo.applyMatrix4(m.matrix);
+          geo.translate(-_center.x, -_center.y, -_center.z);
+          _c.copy(m.material.color).multiply(tint);
+          const n = geo.attributes.position.count, col = new Float32Array(n * 3);
+          for (let i = 0; i < n; i++) { col[i * 3] = _c.r; col[i * 3 + 1] = _c.g; col[i * 3 + 2] = _c.b; }
+          geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+          geos.push(geo);
+        }
+        const merged = mergeGeometries(geos);
+        for (const gg of geos) gg.dispose();
+        if (!merged) continue;
+        const mesh = new THREE.Mesh(merged, bakeMat(ch[0].material));
+        mesh.position.copy(_center);
+        const at = g.children.indexOf(ch[0]);
+        for (const m of ch) g.remove(m); // (their geometry may be shared with other models: left alone)
+        g.add(mesh);
+        if (at >= 0) { g.children.pop(); g.children.splice(Math.min(at, g.children.length), 0, mesh); }
+      }
+    }
+  }
 }
 
 function idlePose(k, t, human) {

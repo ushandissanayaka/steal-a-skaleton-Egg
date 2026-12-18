@@ -31,7 +31,7 @@ gameplayAds: false
   and no skin, parts or proportions. The room replicates each player's equipped ids, proportions and outfit key (the
   server puts the verified `user.outfitKey` in at join); looks update live for you and for everyone else.
 - **Walks.** `registerFeature('walks')`; a player's bought walk (`getWalkById(walkId)`) plays instead of the game's walk.
-- **Signing in mid-game** rejoins the same room by id through its endpoint, so the server saves to the account.
+- **Signing in mid-game** stays in the same room: the client sends the new Legion token in an in-room `auth` message, the server verifies it and from then on saves to the account (the guest's progress carries over if the account has none).
   Guest progress follows into a new account from Boxity's `carriedFrom` guests or this browser's guest key, once.
 - **Events.** The server declares knobs (`src/game/events.js`): coinsMultiplier, speedMultiplier, weather,
   lightIntensity, moveSpeed, jumpPower, gravity; polls the live values and sends them to every room ('knobs').

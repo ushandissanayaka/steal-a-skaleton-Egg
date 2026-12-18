@@ -294,11 +294,17 @@ export class CrabParty {
 
   // the DJ on or off while the crabs stay (off by the eggs on the track). The party is the DJ track
   // and the colours flashing over the screen to its beat (DjScreen.jsx): no disco lights in the world.
-  setDj(on) {
-    if (this.djOn === on) return;
-    this.djOn = on;
+  // The DJ: 'on' (the DJ beat, and the colours on the screen: DjScreen.jsx), 'near' (by the eggs:
+  // the beat only turns down, no colours) or 'off' (the player switched the DJ off with the button
+  // by the Crab Event timer: no DJ at all, the normal music plays on while the crabs still dance).
+  // (true / false still mean 'on' / 'near'.)
+  setDj(mode) {
+    if (mode === true) mode = 'on'; else if (mode === false) mode = 'near';
+    if (this.djOn === mode) return;
+    this.djOn = mode;
     this.dj.set(false);
-    sound.setRave?.(on);
+    sound.setRave?.(mode !== 'off');
+    sound.duckRave?.(mode === 'near');
   }
 
   // follow the player: each crab has its own spot on a slowly turning ring round them

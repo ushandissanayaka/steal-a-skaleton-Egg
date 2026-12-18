@@ -25,7 +25,8 @@ export class BoxSpawner {
     boxes.spots.forEach(({ x, z }, i) => {
       const kind = kinds[i % kinds.length];
       const titan = i === 0;
-      const size = titan ? 2.2 : 1;                 // the titan egg towers over the rest
+      // eggs of different sizes (a bigger egg hatches a bigger animal); the titan egg towers over the rest
+      const size = titan ? 2.2 : +(0.8 + rand() * 0.5).toFixed(2);
       const mesh = boxes.mesh(kind);
       mesh.position.set(x, this.baseY, z);
       mesh.rotation.y = rand() * Math.PI * 2;

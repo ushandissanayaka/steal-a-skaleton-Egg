@@ -50,7 +50,7 @@ permissions:
   packages: write
 
 env:
-  GAME_ID: steal-a-skeleton-egg
+  GAME_ID: steal-a-skeleton-egg   # the app id on hosting.bloxity.io: lowercase only (a DNS label: a-z, 0-9 and -)
   IMAGE_OWNER: ushandissanayaka
   IMAGE_NAME: steal-a-skeleton-egg-server
   SERVER_DIR: steal-a-skeleton-egg-server
@@ -265,7 +265,7 @@ jobs:
           base="bloxity.io"
           [ "${{ matrix.target }}" = "staging" ] && base="stage.bloxity.io"
           if [ "${{ steps.ch.outputs.channel }}" = "prod" ]; then
-            echo "Play: https://${GAME_ID}.play.${base}"
+            echo "Play: https://${GAME_ID,,}.play.${base}"
           else
-            echo "Play: https://${GAME_ID}.dev.play.${base}"
+            echo "Play: https://${GAME_ID,,}.dev.play.${base}"
           fi

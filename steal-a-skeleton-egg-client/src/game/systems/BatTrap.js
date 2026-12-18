@@ -185,7 +185,7 @@ const methods = {
       let mesh = null;
       try { mesh = buildLootBox(item.box.style, { id: item.box.id, color: item.box.color, name: item.box.name }); } catch { mesh = null; }
       if (!mesh) continue;
-      mesh.scale.setScalar(0.5 * (item.titan ? 1.3 : 1));
+      mesh.scale.setScalar(0.5 * (item.titan ? 1.3 : item.reward?.skel?.g || 1));
       if (!this.carry) {
         mesh.position.set(0, 6.1, 0);
         this.player.root.add(mesh);

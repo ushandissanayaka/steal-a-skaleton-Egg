@@ -112,3 +112,7 @@ html.touch.portrait .game-title h1 { font-size: 36px; }
 .day-clock.stop { top: calc(var(--top) + 150px * var(--ui)); }
 
 /* the day / night countdown on touch screens: above the jump button, scaled with the HUD */
+
+/* the Swing button (only while a tool such as the bat is in your hand): above Jump; upright, left of Jump */
+.touch-btn.swing { right: calc(var(--edge-r) + 26px); bottom: calc(var(--edge-b) + 34px + 104px * var(--touch)); width: 80px; height: 80px; background: linear-gradient(#ff7a5c, #d6331f); }
+html.touch.portrait .touch-btn.swing { right: calc(var(--edge-r) + 18px + 112px * var(--touch)); bottom: calc(var(--edge-b) + 24px); }

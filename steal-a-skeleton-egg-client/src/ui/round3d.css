@@ -1,0 +1,68 @@
+/* Rounded, chunky 3D look for every popup and every button / icon on the screen.
+   Loaded last (main.jsx), so these corners win over the older square ones in the other sheets.
+   The thick 3D edges already on the vh- blocks (hudv.css) are kept; the popups that had none
+   (gp-, h3-, gear) get the same kind: a lit top edge, a shaded bottom and a dark extrusion under it. */
+
+/* ---- corners ---------------------------------------------------------------------------------- */
+
+/* windows */
+:is(.vh-panel, .vh-win, .gp, .h3-pop, .popup, .panel-box, .vh-side-box) { border-radius: 30px !important; }
+
+/* window title bars and the big parts inside a window */
+:is(.vh-head, .vh-xmas-head, .gp-bar, .popup > header, .h3-head) { border-radius: 22px !important; }
+:is(.vh-limban, .vh-eggban, .vh-pack, .vh-card, .vh-pass, .s2-card, .ev-row, .ev-restock, .sl2-foot, .fc-step, .fc-pic,
+  .vh-ix-list, .vh-ix-preview, .vh-ix-rewards, .vh-trade-list, .h3-ach-list, .gear-body, .vh-side-body) { border-radius: 22px !important; }
+
+/* cards */
+:is(.vh-xmas-card, .vh-pack-item, .vh-admin-card, .vh-gift, .trail-card, .ps2-card, .gear-card, .h3-ach-row, .vh-xmas-info,
+  .vh-xmas-soon, .g-stat, .vh-side-row, .h3-side-row, .h3-pack-card, .h3-ix-card, .vh-ix-card) { border-radius: 20px !important; }
+
+/* buttons */
+:is(.vh-buy, .vh-claim, .vh-claimall, .vh-equipbest, .vh-unequip, .vh-trade-btn, .vh-hbtn, .vh-say-btn, .vh-tabs button,
+  .gp-buy, .fc-claim, .fc-play, .sl2-sell, .g-btn, .h3-btn, .h3-claim, .take-btn, .wide-btn, .vh-skip) { border-radius: 18px !important; }
+
+/* close / plus buttons */
+:is(.vh-x, .gp-x, .h3-x, .popup .close, .vh-xmas-plus, .vh-side-close, .h3-side-close, .gp-gift) { border-radius: 14px !important; }
+
+/* the screen's buttons and icons */
+.vh-big { border-radius: 22px !important; }
+:is(.vh-tile, .vh-free, .sq-btn, .side-btn) { border-radius: 24px !important; }
+.slot { border-radius: 20px !important; }
+.vh-timer { border-radius: 16px 0 0 16px !important; }
+.vh-tut { border-radius: 20px !important; }
+
+/* things inside a rounded box follow its corners (pictures, rays, glows) */
+:is(.vh-limban, .vh-eggban, .vh-pack, .s2-card, .trail-card, .ps2-card, .gear-card, .fc-pic, .vh-xmas-card, .vh-pack-item) { overflow: hidden; }
+
+/* ---- 3D for the popups that had flat edges ------------------------------------------------------ */
+
+.gp, .h3-pop, .popup {
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.18), inset 0 6px 0 rgba(255, 255, 255, 0.28), inset 0 -10px 0 rgba(0, 0, 0, 0.3),
+    0 6px 0 rgba(0, 0, 0, 0.55), 0 12px 0 rgba(0, 0, 0, 0.35), 0 26px 34px rgba(0, 0, 0, 0.5);
+}
+:is(.gp-bar, .popup > header) { box-shadow: inset 0 5px 0 rgba(255, 255, 255, 0.35), inset 0 -6px 0 rgba(0, 0, 0, 0.25), 0 4px 0 rgba(0, 0, 0, 0.4); }
+:is(.s2-card, .ev-row, .ev-restock, .sl2-foot, .fc-step, .trail-card, .ps2-card, .gear-card, .h3-ach-row) {
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.5), 0 7px 0 rgba(0, 0, 0, 0.3), 0 12px 14px rgba(0, 0, 0, 0.3),
+    inset 0 4px 0 rgba(255, 255, 255, 0.3), inset 0 -7px 0 rgba(0, 0, 0, 0.2);
+}
+:is(.gp-buy, .fc-claim, .sl2-sell, .g-btn, .h3-claim, .gp-gift) {
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.55), 0 6px 0 rgba(0, 0, 0, 0.35), 0 10px 10px rgba(0, 0, 0, 0.35),
+    inset 0 3px 0 rgba(255, 255, 255, 0.5), inset 0 -5px 0 rgba(0, 0, 0, 0.22);
+}
+:is(.gp-x, .h3-x, .popup .close) {
+  box-shadow: 0 3px 0 #3a0a0a, 0 5px 0 #2a0606, 0 8px 8px rgba(0, 0, 0, 0.4), inset 0 3px 0 rgba(255, 255, 255, 0.5), inset 0 -4px 0 rgba(0, 0, 0, 0.25);
+}
+/* a press pushes the button down into its edge */
+:is(.gp-buy, .fc-claim, .sl2-sell, .g-btn, .h3-claim, .gp-x, .h3-x, .popup .close):active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.6), 0 3px 4px rgba(0, 0, 0, 0.35), inset 0 3px 0 rgba(255, 255, 255, 0.35);
+}
+/* the bottom slots: a raised glossy tile */
+.slot { box-shadow: 0 4px 0 rgba(0, 0, 0, 0.55), 0 8px 10px rgba(0, 0, 0, 0.35), inset 0 4px 0 rgba(255, 255, 255, 0.3), inset 0 -6px 0 rgba(0, 0, 0, 0.25); }
+
+/* windows pop in with a little 3D swing (the gp- ones too) */
+.gp-wrap { perspective: 1300px; }
+.gp { animation: r3d-pop 0.4s cubic-bezier(0.25, 1.4, 0.5, 1); }
+@keyframes r3d-pop { from { opacity: 0; transform: rotateX(30deg) translateY(40px) scale(0.88); } 60% { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) { .gp { animation: none; } }

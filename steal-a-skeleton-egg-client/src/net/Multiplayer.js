@@ -4,7 +4,7 @@
 // Without a server it falls back to saving in this browser, so the game always keeps your progress.
 
 import * as THREE from 'three';
-import { joinGame, rejoinRoom, reconnectSeat } from './connection.js';
+import { joinGame, rejoinRoom, reconnectSeat, useEndpoint, lastEndpoint } from './connection.js';
 import { bloxity } from '../bloxity/bloxity.js';
 import { BloxityAvatar } from '../game/entities/BloxityAvatar.js';
 import { createNameTag } from '../game/entities/NameTag.js';
@@ -20,6 +20,10 @@ import { makeChatBubble, disposeChatBubble } from '../game/entities/ChatBubble.j
 const BUBBLE_Y = 6.7; // a chat bubble's tail: just above the name tag (5.9)
 
 const LOCAL_SAVE = 'sase_save_v1';
+// this tab's seat (room, pod, frame, reconnection token): a reload goes back into it, never a new room
+const SEAT_KEY = 'sase_seat_v1';
+const SEAT_HELD_MS = 55 * 1000;       // the server holds a dropped seat 60 s
+const ROOM_MEMORY_MS = 30 * 60 * 1000; // ...and remembers the player's frame 30 min
 const SEND_EVERY = 0.1, SAVE_EVERY = 10;
 const SNAP_DIST = 30; // a player further than this from where we show them (a teleport) jumps there
 const tmp = new THREE.Vector3();
@@ -54,7 +58,8 @@ export class Multiplayer {
       this.userKey = id;
       if (u) this.signIn();
     });
-    window.addEventListener('beforeunload', () => this.save());
+    window.addEventListener('beforeunload', () => { this.save(); this.keepSeat(); });
+    window.addEventListener('pagehide', () => this.keepSeat());
     // Boxity chat: each player's latest message over their head (Boxity draws the chat box itself)
     this.bubbles = new Map(); // root -> { sprite, t }
     this.chatOn = true;
@@ -63,7 +68,36 @@ export class Multiplayer {
       this.chatOn = s.enable_chat !== 'false';
       if (!this.chatOn) for (const root of [...this.bubbles.keys()]) this.dropBubble(root);
     });
-    document.addEventListener('visibilitychange', () => { if (document.hidden) this.save(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { this.save(); this.keepSeat(); } });
+  }
+
+  // Remember this tab's seat (sessionStorage: this tab only, gone when the tab is closed).
+  keepSeat() {
+    const room = this.room;
+    if (!room || !lastEndpoint) return;
+    const plot = this.welcomed ? this.game.hunt?.penIndex : undefined;
+    try {
+      sessionStorage.setItem(SEAT_KEY, JSON.stringify({ ep: lastEndpoint, roomId: room.roomId, token: room.reconnectionToken, plot, owner: owner(), at: Date.now() }));
+    } catch {}
+  }
+
+  // After a reload: the very same seat if the server still holds it (same room, same frame, nothing
+  // reset), else the same room by id with our frame asked for, else null (normal matchmaking).
+  async resumeSeat() {
+    let s = null;
+    try { s = JSON.parse(sessionStorage.getItem(SEAT_KEY) || 'null'); } catch {}
+    if (!s || s.owner !== owner() || !s.ep || !s.roomId) return null;
+    const invite = new URLSearchParams(location.search).get('roomId');
+    if (invite && invite !== s.roomId) return null; // a friend's invite wins
+    const age = Date.now() - (s.at || 0);
+    if (age > ROOM_MEMORY_MS) return null;
+    if (Number.isInteger(s.plot)) this.wantPlot = s.plot;
+    useEndpoint(s.ep);
+    let room = null;
+    if (age < SEAT_HELD_MS) room = await reconnectSeat(s.token);
+    if (room) this.reseated = true;
+    else room = await rejoinRoom(s.roomId, this.joinOptions());
+    return room;
   }
 
   async start() {
@@ -71,7 +105,7 @@ export class Multiplayer {
     // can take a while), instead of an empty game whose steals and sales are lost when it arrives
     if (!this.ready) this.loadLocal();
     try {
-      const room = await joinGame(this.joinOptions());
+      const room = (await this.resumeSeat()) || (await joinGame(this.joinOptions()));
       this.attach(room);
     } catch (err) {
       console.warn('[net] playing offline:', err?.message || err);
@@ -80,10 +114,11 @@ export class Multiplayer {
   }
 
   joinOptions() {
-    const pen = this.game.hunt?.penIndex;
+    // our frame (or, before the server has told us, the one this tab had before a reload)
+    const pen = this.welcomed ? this.game.hunt?.penIndex : this.wantPlot;
     return {
       token: bloxity.token(), guestKey: bloxity.guestKey(), name: bloxity.displayName(), pfp: bloxity.pfp(), look: bloxity.lookPayload(),
-      ...(this.ready && Number.isInteger(pen) ? { wantPlot: pen } : {}), // keep our frame's spot in a new room when it is free
+      ...(Number.isInteger(pen) ? { wantPlot: pen } : {}), // keep our frame's spot in a new room when it is free
     };
   }
 
@@ -105,6 +140,7 @@ export class Multiplayer {
     let room = null, delay = 1000;
     while (!room && Date.now() - started < 55000) {
       room = await reconnectSeat(token);
+      if (room) this.reseated = true;
       if (!room) { await new Promise((r) => setTimeout(r, delay)); delay = Math.min(5000, delay * 1.5); }
     }
     if (!room) room = await rejoinRoom(roomId, this.joinOptions());
@@ -155,6 +191,11 @@ export class Multiplayer {
     // the Admin Panel: a server event someone started, and a message everyone sees
     room.onMessage('adminEvent', (m) => { if (m && typeof m.id === 'string') this.game.hunt?.startAdminEvent?.(m); });
     room.onMessage('adminSay', (m) => { if (m && typeof m.text === 'string') this.game.hunt?.push?.({ adminSay: { text: m.text.slice(0, 80), by: String(m.by || 'Admin').slice(0, 30), at: Date.now() } }); });
+    // the gift boxes on the track: ours (the server said yes), not ours, and the ones others took
+    room.onMessage('giftOk', (m) => { if (m && Number.isInteger(m.round) && Number.isInteger(m.i)) this.game.gifts?.granted(m.round, m.i); });
+    room.onMessage('giftNo', (m) => { if (m && Number.isInteger(m.i)) this.game.gifts?.refused(m.round, m.i); });
+    room.onMessage('giftGone', (m) => { if (m && Number.isInteger(m.round) && Number.isInteger(m.i)) this.game.gifts?.markTaken(m.round, [m.i]); });
+    room.onMessage('giftTaken', (m) => { if (m && Number.isInteger(m.round) && Array.isArray(m.list)) this.game.gifts?.markTaken(m.round, m.list.filter(Number.isInteger)); });
     room.onMessage('zapped', (m) => { if (m && typeof m.kind === 'string') this.game.hunt?.zapped(m); });
     // the bat: the eggs of the player you hit are yours now; and someone stepped in your trap
     room.onMessage('gotEgg', (m) => { if (m && typeof m.items === 'string') this.game.hunt?.gotEgg?.(m); });
@@ -164,10 +205,12 @@ export class Multiplayer {
       const o = m && this.others.get(m.id);
       if (o) this.game.hunt?.zapFx(o.root, m.kind);
     });
-    room.onMessage('welcome', ({ plot, profile, switched }) => {
+    room.onMessage('welcome', ({ plot, profile, switched, again }) => {
       if (switched && !profile) { this.save(); return; } // signed in, a new account: keep playing what we have
       const hunt = this.game.hunt;
-      hunt.setPen(plot);
+      // (back in our own seat after a dropped connection: the frame is already ours, nothing to redo)
+      if (!(again && this.welcomed && hunt.penIndex === plot)) hunt.setPen(plot);
+      this.welcomed = true;
       // The server's copy is used only when it is newer than what is being played. A reconnect (a weak
       // signal drops the socket) never rolls the game back to a save up to 10 s old: PCs just sold
       // stayed sold, PCs just placed stay placed.
@@ -180,6 +223,7 @@ export class Multiplayer {
       // players already here were shown before we knew which frame is ours: show their frames again
       for (const o of this.others.values()) { o.plot = -2; o.pets = null; }
       this.save(); // the server has what is being played from now on
+      this.keepSeat();
     });
     room.onLeave((code) => {
       if (this.room !== room) return; // an old room
@@ -188,6 +232,8 @@ export class Multiplayer {
       if (code > 1000) this.recover(room.roomId, room.reconnectionToken);
       else for (const id of [...this.others.keys()]) this.remove(id);
     });
+    // back in our held seat: every handler is set up now, so ask for our frame and save again
+    if (this.reseated) { this.reseated = false; try { room.send('again'); } catch {} }
   }
 
   save() {
@@ -290,17 +336,20 @@ export class Multiplayer {
     // between them instead of jerking from one to the next
     this.follow = [5, 8, 12][this.game.quality?.signal() ?? 2];
     const seen = new Set();
+    // players already here when we arrive are 'in the room'; anyone after that 'joined'
+    const arriving = this.syncedRoom !== room;
     room.state.players?.forEach((st, id) => {
       if (id === room.sessionId) return;
       seen.add(id);
       let o = this.others.get(id);
-      if (!o) o = this.add(id, st);
+      if (!o) o = this.add(id, st, arriving);
       this.sync(o, st, dt);
     });
+    this.syncedRoom = room;
     for (const id of [...this.others.keys()]) if (!seen.has(id)) this.remove(id);
   }
 
-  add(id, st) {
+  add(id, st, already = true) {
     const scene = this.game.scene;
     const avatar = new BloxityAvatar(lookOf(st.look));
     const root = new THREE.Group();
@@ -312,7 +361,7 @@ export class Multiplayer {
     scene.add(root);
     const o = { id, root, avatar, tag, name: st.name, pets: '', petMeshes: [], plot: -1, penLabel: null, look: st.look };
     this.others.set(id, o);
-    bloxity.playerInRoom(st.name);
+    if (already) bloxity.playerInRoom(st.name); else bloxity.playerJoined(st.name);
     return o;
   }
 
@@ -321,7 +370,24 @@ export class Multiplayer {
     // glide to where they are
     const k = 1 - Math.exp(-dt * (this.follow || 12));
     const pos = o.root.position;
-    tmp.set(st.x, st.y, st.z);
+    // A little ahead of their last update, along the way they were moving: updates come further apart
+    // (and in bursts) on a weak signal, and without this they would stop at each one and then jump.
+    // Never more than a few tenths of a second ahead, and not at all once they stand still.
+    const now = performance.now();
+    if (st.x !== o.sx || st.y !== o.sy || st.z !== o.sz) {
+      const gap = o.sAt ? (now - o.sAt) / 1000 : 0;
+      if (gap > 0.03 && gap < 1) {
+        let vx = (st.x - o.sx) / gap, vz = (st.z - o.sz) / gap;
+        const v = Math.hypot(vx, vz);
+        if (v > 60) { vx *= 60 / v; vz *= 60 / v; }
+        o.vx = vx; o.vz = vz;
+      } else { o.vx = 0; o.vz = 0; }
+      o.sx = st.x; o.sy = st.y; o.sz = st.z; o.sAt = now;
+    }
+    const sig = this.game.quality?.signal() ?? 2;
+    const moving = st.anim && st.anim !== 'idle' && (o.vx || o.vz);
+    const ahead = moving ? Math.min((now - (o.sAt || now)) / 1000, [0.3, 0.2, 0.12][sig]) : 0;
+    tmp.set(st.x + (o.vx || 0) * ahead, st.y, st.z + (o.vz || 0) * ahead);
     const prevX = pos.x, prevZ = pos.z;
     if (pos.distanceTo(tmp) > SNAP_DIST) pos.copy(tmp); // a teleport (or a respawn): jump, don't slide across the map
     else pos.lerp(tmp, k);
@@ -427,7 +493,16 @@ export class Multiplayer {
       for (const left of pool.values()) left.forEach((m) => scene.remove(m));
       o.petMeshes = next;
     }
-    for (const m of o.petMeshes) m.userData.brain?.update(dt); // their skeletons walk and climb
+    // their skeletons walk and climb; far off, on a device that has to save, a little less often (their
+    // time saved up, so they never move slowly)
+    const every = this.game.quality?.settings.farAnimEvery || 1;
+    const farPen = o.petMeshes.length && o.petMeshes[0].position.distanceTo(this.game.camera.position) > (this.game.quality?.lodNear?.() ?? 300);
+    o.brainDt = (o.brainDt || 0) + dt;
+    if (!farPen || every <= 1 || (o.animTick || 0) % every === 0) {
+      const bdt = Math.min(o.brainDt, 0.1);
+      for (const m of o.petMeshes) m.userData.brain?.update(bdt);
+      o.brainDt = 0;
+    }
   }
 
   // the egg over another player's head: [style, id, colour, eggs, in their base]

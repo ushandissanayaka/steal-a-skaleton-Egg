@@ -19,6 +19,12 @@ export async function initProfiles() {
     col = client.db().collection('profiles');
     console.log('[profiles] using MongoDB');
   } else {
+    // A file is for local testing only: on Boxity hosting it lives inside one pod, is not shared
+    // with the others and is lost on every redeploy, so players would lose their progress and
+    // achievements. Hosted (a report token or production), say so loudly on every start.
+    if (process.env.BLOXITY_REPORT_TOKEN || process.env.NODE_ENV === 'production') {
+      console.error('[profiles] ERROR: MONGODB_URI is not set on a hosted server. Saves and achievements go to a local file that is lost on redeploy and not shared between pods. Set MONGODB_URI.');
+    }
     try { file = JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch { file = {}; }
     console.log(`[profiles] using ${FILE}`);
   }
@@ -88,6 +94,8 @@ const reward = (r) => (r && typeof r === 'object' ? {
   ...(r.brand ? { brand: str(r.brand, 24) } : {}), ...(r.model ? { model: str(r.model, 40) } : {}), ...(r.rarity ? { rarity: str(r.rarity, 16) } : {}),
   ...(r.key ? { key: str(r.key, 24) } : {}), ...(r.money ? { money: num(r.money) } : {}), ...(r.mult ? { mult: num(r.mult, 1e4) } : {}),
   ...(r.big ? { big: true } : {}), ...(r.palette ? { palette: colors(r.palette) } : {}),
+  // a skeleton egg's hatchling: human or animal, its stage and its species (Skeletons.js)
+  ...(r.skel && (r.skel.t === 'h' || r.skel.t === 'a') ? { skel: { t: r.skel.t, z: num(r.skel.z, 99), sp: str(r.skel.sp, 16), ...(r.skel.v ? { v: Math.floor(num(r.skel.v, 1e6)) } : {}), ...(r.skel.g ? { g: Math.max(0.6, num(r.skel.g, 2.4)) } : {}) } } : {}),
 } : undefined);
 const quest = (q) => ({ id: str(q?.id, 16), n: num(q?.n), have: num(q?.have), claimed: !!q?.claimed, cookies: num(q?.cookies, 1e4) });
 const petItem = (p) => ({

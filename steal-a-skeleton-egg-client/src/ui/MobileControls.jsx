@@ -72,6 +72,12 @@ export default function MobileControls({ game }) {
       <button type="button" className="touch-btn jump" aria-label="Jump" onPointerDown={() => input()?.jump()}>
         <svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 8h-4v8H9v-8H5z" fill="#fff" /></svg>
       </button>
+      {ui.econ?.tool && (
+        // a tool in your hand (the bat): swing it without having to tap the world
+        <button type="button" className="touch-btn swing" aria-label="Swing" onPointerDown={() => game.current?.hunt?.useTool?.()}>
+          <svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 2.5l2 2-11 12.5-3.5-3.5zM6 15l3 3-3.2 3.2a1.4 1.4 0 01-2-2z" fill="#fff" stroke="#14141a" strokeWidth="1.2" strokeLinejoin="round" /></svg>
+        </button>
+      )}
     </div>
   );
 }
