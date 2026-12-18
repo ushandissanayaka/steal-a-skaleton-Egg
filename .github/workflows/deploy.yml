@@ -50,7 +50,7 @@ permissions:
   packages: write
 
 env:
-  GAME_ID: steal-a-skeleton-Egg   # the app id on hosting.bloxity.io (exactly as created there)
+  GAME_ID: steal-a-skeleton-egg   # the app id on hosting.bloxity.io: lowercase only (a DNS label: a-z, 0-9 and -)
   IMAGE_OWNER: ushandissanayaka
   IMAGE_NAME: steal-a-skeleton-egg-server
   SERVER_DIR: steal-a-skeleton-egg-server

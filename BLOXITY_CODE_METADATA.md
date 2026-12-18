@@ -1,7 +1,7 @@
 ---
 game: Steal a Skeleton Egg
-gameId: steal-a-skeleton-Egg
-gameSlug: steal-a-skeleton-Egg
+gameId: steal-a-skeleton-egg
+gameSlug: steal-a-skeleton-egg
 multiplayer: true
 canDie: false
 hasScore: true

@@ -9,6 +9,6 @@ export const BLOXITY = {
   staticUrl: process.env.BLOXITY_STATIC_URL || 'https://static.bloxity.io',
 };
 
-export const GAME_SLUG = process.env.BLOXITY_GAME_SLUG || process.env.GAME_SLUG || 'steal-a-skeleton-Egg';
+export const GAME_SLUG = process.env.BLOXITY_GAME_SLUG || process.env.GAME_SLUG || 'steal-a-skeleton-egg';
 // The game's id on Bloxity: Boxity hosting injects BLOXITY_GAME_ID; otherwise it is this game's own id.
-export const GAME_ID = process.env.BLOXITY_GAME_ID || 'steal-a-skeleton-Egg';
+export const GAME_ID = process.env.BLOXITY_GAME_ID || 'steal-a-skeleton-egg';

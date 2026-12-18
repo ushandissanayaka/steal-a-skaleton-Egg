@@ -3,7 +3,7 @@
 
 import { boxityEnv } from './boxityEnv.js';
 
-const GAME_SLUG = import.meta.env.VITE_GAME_SLUG || 'steal-a-skeleton-Egg';
+const GAME_SLUG = import.meta.env.VITE_GAME_SLUG || 'steal-a-skeleton-egg';
 
 export const SETTING_DEFAULTS = {
   master_volume: '80',
