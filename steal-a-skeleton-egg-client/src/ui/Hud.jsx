@@ -6,7 +6,7 @@
 import { useEffect, useState } from 'react';
 import { useUi } from './store.js';
 import { uiStore } from './store.js';
-import { bloxity } from '../bloxity/bloxity.js';
+import { bloxity, defaultPfp } from '../bloxity/bloxity.js';
 import { petIcon } from './petIcons.js';
 import { GAME_NAME } from '../shared/gameData.js';
 import './hud.css';
@@ -170,13 +170,28 @@ function useDevPop(playing) {
 }
 const gallery = typeof location !== 'undefined' && new URLSearchParams(location.search).has('voxgallery');
 
-// The speaker at the top right corner (Boxity's master volume).
-function MuteButton({ profile }) {
+// The player's card at the top right corner: their picture and name (a Bloxity player's own picture
+// and name; a guest's a random name and the Bloxity base character's picture) and the speaker
+// (Boxity's master volume).
+function ProfileCard({ profile }) {
   if (!profile) return null;
+  const muted = !!profile.muted;
   return (
-    <button type="button" className="vh-mute" onClick={() => bloxity.setMuted(!profile.muted)} aria-label={profile.muted ? 'Unmute' : 'Mute'}>
-      {profile.muted ? '🔇' : '🔈'}
-    </button>
+    <div className="vh-profile">
+      <span className="vh-pf-pic">
+        <img src={profile.pfp || defaultPfp()} alt="" draggable="false"
+          onError={(e) => { const d = defaultPfp(); if (e.currentTarget.src !== d) e.currentTarget.src = d; else e.currentTarget.style.visibility = 'hidden'; }} />
+      </span>
+      <b className="vh-pf-name" title={profile.name}>{profile.name}</b>
+      <button type="button" className={`vh-pf-mute${muted ? ' off' : ''}`} onClick={() => bloxity.setMuted(!muted)} aria-label={muted ? 'Unmute' : 'Mute'}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor" />
+          {muted
+            ? <path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+            : <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" fill="none" />}
+        </svg>
+      </button>
+    </div>
   );
 }
 
@@ -275,7 +290,7 @@ export default function Hud({ onSlowMode, onBuyUpgrade, onCloseUpgrade, onTakeHo
       <TrapBanner bt={ui.batTrap} />
       <BatTrapTip tip={ui.btTip} />
       <Toast toast={ui.toast} />
-      <MuteButton profile={ui.profile} />
+      <ProfileCard profile={ui.profile} />
       <AdminSayBanner say={ui.adminSay} />
       <Jumpscare js={ui.jumpscare} />
       <ZoneToast zone={ui.zone} />

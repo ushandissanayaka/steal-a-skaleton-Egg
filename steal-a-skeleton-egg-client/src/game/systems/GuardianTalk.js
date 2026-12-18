@@ -9,12 +9,17 @@
 //   bonk    you hit it with the bat              "OUCH!"  "Hey, that hurts!"
 //   escape  you make it to the Safe Zone         "Grr... next time, thief!"
 //
-// Every protector has its own voice (a different speaker where the device has several, and its own
-// pitch and pace) and a few lines of its own besides the shared ones. Speech follows the game's master
-// volume and stays quiet when it is off; with no speech on the device, the bubbles still show.
+// Every protector speaks in a MAN's deep, rough, scary voice: the device's male voice (a different
+// one per stage where it has several), pitched right down and a little slow, with a growling rumble
+// in the throat under every word (sound.voiceGrit, started the moment the voice starts). On a device
+// with only women's voices, the voice is pitched as low as it goes and the growl does the rest.
+// Each protector has its own pitch and pace and a few lines of its own besides the shared ones.
+// Speech follows the game's master volume and stays quiet when it is off; with no speech on the
+// device, the bubbles still show and the growl still sounds.
 
 import * as THREE from 'three';
 import { bloxity } from '../../bloxity/bloxity.js';
+import { sound } from './Sound.js';
 
 // Shared lines, by moment
 const LINES = {
@@ -30,22 +35,23 @@ const LINES = {
 
 // Each stage's protector: its voice and a few lines of its own (mixed in with the shared ones)
 const WHO = {
-  1: { pitch: 1.25, rate: 1.05, prefer: 'female', own: { steal: ['My eggs! Shoo, shoo!'], chase: ['Back to the forest with that egg!'], escape: ['Hmph! The forest remembers!'] } },
-  2: { pitch: 0.85, rate: 1.0, own: { steal: ['Hands off my stones!'], chase: ["I've dug faster than you run!"], caught: ['Rock solid, that was!'] } },
-  3: { pitch: 0.95, rate: 1.15, own: { steal: ['That melon is mine!'], chase: ['The sand slows everyone down!'], escape: ['Sand in my shoes... argh!'] } },
-  4: { pitch: 1.15, rate: 1.1, prefer: 'female', own: { steal: ['Hey! I was on holiday!'], chase: ['You ruined my sunbathing!'], caught: ['Back to the beach chair!'] } },
-  5: { pitch: 0.7, rate: 0.95, own: { steal: ['Freeze, thief!'], chase: ['I will turn you to ice!'], escape: ['Brr... you got away this time.'] } },
-  6: { pitch: 0.9, rate: 1.05, own: { steal: ["You're playing with fire!"], chase: ["It's getting hot in here!"], caught: ['Too hot to handle!'] } },
-  7: { pitch: 0.6, rate: 0.9, own: { steal: ['How DARE you!'], chase: ['You cannot escape the desert!'], escape: ['The sun will find you!'] } },
-  8: { pitch: 1.05, rate: 1.15, own: { steal: ['Hey! I was making lunch!'], chase: ['Come back with my egg!'], caught: ['Order up, egg returned!'] } },
-  9: { pitch: 1.3, rate: 1.0, prefer: 'female', own: { steal: ['Not my blossom eggs!'], chase: ['Petals or not, I will catch you!'], escape: ['Wilted luck... next time!'] } },
-  10: { pitch: 0.8, rate: 0.95, own: { steal: ['A thief in my swamp?'], chase: ['The swamp has eyes everywhere!'], caught: ['Into the mud with you!'] } },
+  1: { pitch: 0.45, rate: 0.92, own: { steal: ['My eggs! Shoo, shoo!'], chase: ['Back to the forest with that egg!'], escape: ['Hmph! The forest remembers!'] } },
+  2: { pitch: 0.35, rate: 0.9, own: { steal: ['Hands off my stones!'], chase: ["I've dug faster than you run!"], caught: ['Rock solid, that was!'] } },
+  3: { pitch: 0.4, rate: 0.95, own: { steal: ['That melon is mine!'], chase: ['The sand slows everyone down!'], escape: ['Sand in my shoes... argh!'] } },
+  4: { pitch: 0.45, rate: 0.93, own: { steal: ['Hey! I was on holiday!'], chase: ['You ruined my sunbathing!'], caught: ['Back to the beach chair!'] } },
+  5: { pitch: 0.3, rate: 0.88, own: { steal: ['Freeze, thief!'], chase: ['I will turn you to ice!'], escape: ['Brr... you got away this time.'] } },
+  6: { pitch: 0.35, rate: 0.92, own: { steal: ["You're playing with fire!"], chase: ["It's getting hot in here!"], caught: ['Too hot to handle!'] } },
+  7: { pitch: 0.2, rate: 0.85, own: { steal: ['How DARE you!'], chase: ['You cannot escape the desert!'], escape: ['The sun will find you!'] } },
+  8: { pitch: 0.45, rate: 0.95, own: { steal: ['Hey! I was making lunch!'], chase: ['Come back with my egg!'], caught: ['Order up, egg returned!'] } },
+  9: { pitch: 0.4, rate: 0.9, own: { steal: ['Not my blossom eggs!'], chase: ['Petals or not, I will catch you!'], escape: ['Wilted luck... next time!'] } },
+  10: { pitch: 0.25, rate: 0.86, own: { steal: ['A thief in my swamp?'], chase: ['The swamp has eyes everywhere!'], caught: ['Into the mud with you!'] } },
   11: { pitch: 0.3, rate: 0.85, robot: true, own: { steal: ['ERROR. THIEF DETECTED.'], chase: ['TARGET LOCKED. RETURN THE EGG.'], caught: ['THREAT REMOVED.'], escape: ['TARGET LOST. RECALCULATING.'] } },
 };
-const voiceOf = (g) => WHO[g?.zone?.id] || { pitch: 1, rate: 1, own: {} };
+const voiceOf = (g) => WHO[g?.zone?.id] || { pitch: 0.3, rate: 0.88, own: {} };
 
-const FEMALE = /female|woman|zira|samantha|susan|karen|moira|tessa|victoria|fiona|hazel|aria|jenny|libby|sonia|catherine|ava|allison|serena|kate/i;
-const MALE = /\bmale\b|david|mark|daniel|alex|fred|guy|ryan|george|james|thomas|oliver|arthur|aaron|tom/i;
+// (names of the voices browsers ship: Windows / Edge, Chrome's Google voices, Apple, Android)
+const FEMALE = /female|woman|zira|samantha|susan|karen|moira|tessa|victoria|fiona|hazel|aria|jenny|libby|sonia|catherine|\bava\b|allison|serena|kate|michelle|emma|amber|clara|jane|nancy|sara|natasha|elizabeth|heera|veena|ellen|joanna|salli|kimberly|ivy|google us english$/i;
+const MALE = /\bmale\b|david|mark|daniel|alex|fred|guy|ryan|george|james|thomas|oliver|arthur|aaron|\btom\b|christopher|eric|roger|steffan|andrew|brian|liam|william|connor|davis|tony|jason|matthew|rishi|gordon|lee|bruce|ralph|albert|junior|reed|rocko|grandpa|matthew|joey|justin|russell/i;
 
 // ------------------------------------------------------------------ the bubble
 
@@ -123,12 +129,13 @@ export class GuardianTalk {
   }
 
   // the device's voice for this protector: one that fits it, a different one for each stage
+  // always a man's voice: a named male one first, then any that is not a woman's, and only on a
+  // device with nothing else a woman's (pitched right down: speak())
   voiceFor(g) {
     if (!this.voices.length) return null;
-    const who = voiceOf(g), id = g?.zone?.id || 0;
-    let pool = this.voices;
-    if (who.prefer === 'female') pool = this.voices.filter((v) => FEMALE.test(v.name));
-    else if (!who.robot) pool = this.voices.filter((v) => MALE.test(v.name) || !FEMALE.test(v.name));
+    const id = g?.zone?.id || 0;
+    let pool = this.voices.filter((v) => MALE.test(v.name) && !FEMALE.test(v.name));
+    if (!pool.length) pool = this.voices.filter((v) => !FEMALE.test(v.name));
     if (!pool.length) pool = this.voices;
     return pool[id % pool.length];
   }
@@ -165,18 +172,30 @@ export class GuardianTalk {
 
   speak(g, text) {
     const s = this.speech, vol = this.volume();
-    if (!s || vol <= 0.01) return;
+    if (vol <= 0.01) return;
+    const who = voiceOf(g);
+    const rate = (who.rate ?? 1) * (/!/.test(text) ? 1.05 : 1);
+    // how long the line takes to say, for the growl under it
+    const dur = Math.min(4, 0.25 + text.replace(/[^a-z0-9]/gi, '').length * 0.075 / rate);
+    const loud = /!|[A-Z]{3,}/.test(text);
+    const grit = () => { try { sound.voiceGrit?.(dur, { loud, robot: !!who.robot }); } catch {} };
+    if (!s) { grit(); return; }       // no speech on this device: at least the growl
     try {
       s.cancel(); // a new line cuts off the last one
       const u = new SpeechSynthesisUtterance(text.replace(/\.\.\./g, ', '));
-      const who = voiceOf(g), v = this.voiceFor(g);
+      const v = this.voiceFor(g);
       if (v) u.voice = v;
       u.lang = v?.lang || 'en-US';
-      u.pitch = who.pitch ?? 1;
-      u.rate = (who.rate ?? 1) * (/!/.test(text) ? 1.08 : 1);
+      // deep: a woman's voice (the device has no other) goes as low as it can
+      u.pitch = v && FEMALE.test(v.name) ? 0.05 : (who.pitch ?? 0.35);
+      u.rate = rate;
       u.volume = Math.min(1, vol * 1.1);
+      // the growl starts with the voice (it can take a moment to start); if it never starts, growl anyway
+      let started = false;
+      u.onstart = () => { if (!started) { started = true; grit(); } };
+      setTimeout(() => { if (!started) { started = true; grit(); } }, 700);
       s.speak(u);
-    } catch { /* no speech here: the bubble still shows */ }
+    } catch { grit(); /* no speech here: the bubble still shows */ }
   }
 
   // keep the bubble over the protector's head, pop it in, and fade it away
